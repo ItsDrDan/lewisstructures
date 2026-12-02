@@ -389,7 +389,7 @@ function parseCondensedOnce(raw,v){
 function expandOrganic(heavy){const g=copy(heavy);for(const a of heavy.atoms){for(let j=0;j<a.h;j++){let id=g.atoms.length;g.atoms.push({id,s:'H',lp:0,u:0});g.bonds.push({a:a.id,b:id,order:1});}}g.atoms.forEach(a=>delete a.h);return g;}
 function heavyOrganic(g){return {atoms:g.atoms.filter(a=>a.s!=='H').map(a=>({...a,h:g.atoms.some(x=>x.s==='H')?neighbors(g,a.id).filter(b=>g.atoms.find(x=>x.id===(b.a===a.id?b.b:b.a)).s==='H').length:(a.h??Math.max(0,ORGANIC_VALENCE[a.s]-bondOrder(g,a.id)))})),bonds:g.bonds.filter(b=>g.atoms.find(a=>a.id===b.a).s!=='H'&&g.atoms.find(a=>a.id===b.b).s!=='H').map(b=>({...b}))};}
 const ORGANIC_BANK=[];
-function org(name,condensed,family,opts={}){const hg=parseCondensed(condensed),g=expandOrganic(hg),c={};g.atoms.forEach(a=>c[a.s]=(c[a.s]||0)+1);const formula=['C','H',...Object.keys(c).filter(s=>!['C','H'].includes(s)).sort()].filter(s=>c[s]).map(s=>s+(c[s]>1?c[s]:'')).join('');
+function org(name,condensed,family,opts={}){const hg=opts.hg||parseCondensed(condensed),g=expandOrganic(hg),c={};g.atoms.forEach(a=>c[a.s]=(c[a.s]||0)+1);const formula=['C','H',...Object.keys(c).filter(s=>!['C','H'].includes(s)).sort()].filter(s=>c[s]).map(s=>s+(c[s]>1?c[s]:'')).join('');
  const centers=hg.atoms.filter(a=>neighbors(g,a.id).length>1&&!opts.skipCenters?.includes(a.id)).map(a=>a.id);
  const qn={id:'org-'+ORGANIC_BANK.length,name,formula,g,hg,condensed,family,charge:0,level:'3B',organic:true,centers,tags:['expanded','condensed','skeletal',...(g.atoms.length<=12?['lewis']:[]),'geometry',...(opts.polar!==undefined&&!opts.noPolarityPractice?['polarity']:[])],polar:opts.polar??null,reason:opts.reason||(['alkane','alkene','alkyne'].includes(family)?'For this introductory classification, hydrocarbons are treated as nonpolar overall. C–H bonds are approximately nonpolar.':'The heteroatom-containing functional group gives an uneven charge distribution and a net molecular dipole.'),...opts};ORGANIC_BANK.push(qn);BANK.push(qn);return qn;}
 const hydro={polar:false};
@@ -482,6 +482,17 @@ org('3-Bromopentane','CH3CH2CH(Br)CH2CH3','haloalkane',{...P(3),branch:'sec'});
 org('1,2-Dibromoethane','BrCH2CH2Br','haloalkane',S(3));
 org('1,4-Dichlorobutane','ClCH2CH2CH2CH2Cl','haloalkane',S(3));
 }
+
+// ---- Lab-only molecules for the CHEM 3B virtual labs (?embed=1&mol=…, see the end of the script). Tagged 'embed' only,
+// so no practice pool, sampler or saved question id changes. Ring molecules give their heavy-atom graph directly (opts.hg).
+function ringHG(spec,edges){return {atoms:spec.split(' ').map((t,i)=>{const s=/^(Cl|Br|[CNOSFI])/.exec(t)[0];return {id:i,s,lp:s==='N'?1:['O','S'].includes(s)?2:['F','Cl','Br','I'].includes(s)?3:0,u:0,h:Number(t.slice(s.length)||0)};}),bonds:edges.map(([a,b,o])=>({a,b,order:o||1}))};}
+function orgLab(name,condensed,family,opts={}){const x=org(name,condensed,family,opts);x.tags=['embed'];x.embedOnly=true;return x;}
+{const sal=[[0,6],[6,7,2],[6,8],[1,9]],kek=k=>ringHG('C0 C0 C1 C1 C1 C1 C0 O0 O1 O1',[[0,1,k?1:2],[1,2,k?2:1],[2,3,k?1:2],[3,4,k?2:1],[4,5,k?1:2],[5,0,k?2:1],...sal]);
+orgLab('cis-2-Butene','CH3CH=CHCH3','alkene',{polar:false,note:'cis: draw both CH₃ groups on the same side of the C=C.'});
+orgLab('Cyclobutene','C4H6 (ring)','alkene',{polar:false,hg:ringHG('C1 C1 C2 C2',[[0,1,2],[1,2],[2,3],[3,0]]),note:'Four carbons in a ring, with one C=C.'});
+orgLab('Salicylic acid (2-hydroxybenzoic acid)','C6H4(OH)COOH','acid',{polar:true,hg:kek(0),alternatives:[expandOrganic(kek(1))],note:'A benzene ring with –OH and –COOH on neighboring ring carbons. Either alternating-bond ring counts.'});
+orgLab('Alanine (uncharged form)','CH3CH(NH2)C(=O)OH','acid',{polar:true});
+orgLab('Serine (uncharged form)','HOCH2CH(NH2)C(=O)OH','acid',{polar:true});}
 
 const ORGANIC_FAMILIES={hydro:'Hydrocarbons • alkanes, alkenes, alkynes',all:'All introductory groups',branches:'Iso / sec / tert examples',alkane:'Alkanes',alkene:'Alkenes',alkyne:'Alkynes',alcohol:'Alcohols',ether:'Ethers',aldehyde:'Aldehydes',ketone:'Ketones',acid:'Carboxylic acids',ester:'Esters',amine:'Amines',amide:'Amides',nitrile:'Nitriles',haloalkane:'Haloalkanes and alkenyl halides',arene:'Arenes',thiol:'Thiols',sulfide:'Sulfides',disulfide:'Disulfides',challenge:'Optional • hemiacetals, acetals, hemiketals, ketals'};
 let organicFilters={expanded:'all',condensed:'hydro',skeletal:'hydro'},organicSource='mixed',sourceKind='name',skeletalElement='C',condensedValue='';
@@ -944,11 +955,11 @@ function organicLayout(input,expanded=false){
  if(parts.length>1){const cols=Math.ceil(Math.sqrt(parts.length*1.5)),rows=Math.ceil(parts.length/cols),w=700/cols,h=320/rows;parts.forEach((ids,i)=>{let part={atoms:g.atoms.filter(a=>ids.includes(a.id)),bonds:g.bonds.filter(b=>ids.includes(b.a)&&ids.includes(b.b))};let tidy=organicLayout(part,expanded),scale=Math.min(w/780,h/420);tidy.atoms.forEach(a=>{const dest=by(a.id);dest.x=50+(i%cols+.5)*w+(a.x-400)*scale;dest.y=55+(Math.floor(i/cols)+.5)*h+(a.y-215)*scale;});});return g;}
  if(!heavy.length){g.atoms.forEach((a,i)=>{a.x=350+i*100;a.y=215;});return g;}
 
- // Explicit six-membered aromatic ring, preserved as a cycle instead of flattened by a tree layout.
- let cycle=null;for(const a of heavy){const find=(id,path)=>{if(cycle)return;if(path.length===6){if(hadj(id).includes(path[0]))cycle=path;return;}for(const n of hadj(id))if(!path.includes(n))find(n,[...path,n]);};find(a.id,[a.id]);if(cycle)break;}let ring=cycle?cycle.map(by):[],isRing=!!cycle;
+ // Explicit ring (six-membered first, then four or five: lab-only cyclobutene), preserved as a cycle instead of flattened by a tree layout.
+ let cycle=null;for(const size of [6,4,5]){for(const a of heavy){const find=(id,path)=>{if(cycle)return;if(path.length===size){if(hadj(id).includes(path[0]))cycle=path;return;}for(const n of hadj(id))if(!path.includes(n))find(n,[...path,n]);};find(a.id,[a.id]);if(cycle)break;}if(cycle)break;}let ring=cycle?cycle.map(by):[],isRing=!!cycle;
  let path=[];
  if(expanded&&!isRing){const ortho=orthoLayout(g,by,adj,hadj);if(ortho)return ortho;}
- if(isRing){ring.forEach((a,i)=>{let t=i*Math.PI/3-Math.PI/2;a.x=240+110*Math.cos(t);a.y=230+110*Math.sin(t);placedIds.add(a.id);});}
+ if(isRing){const rad=55/Math.sin(Math.PI/ring.length);ring.forEach((a,i)=>{let t=i*2*Math.PI/ring.length-Math.PI/2;a.x=240+rad*Math.cos(t);a.y=230+rad*Math.sin(t);placedIds.add(a.id);});}
  else{let best=[];for(const a of heavy.filter(a=>a.s==='C').length?heavy.filter(a=>a.s==='C'):heavy){const dfs=(id,p)=>{if(p.length>best.length)best=p;for(const n of hadj(id))if(!p.includes(n)&&by(n).s===by(id).s)dfs(n,[...p,n]);};dfs(a.id,[a.id]);}path=best;let x=80,y=230,angle=-Math.PI/6,turn=1;path.forEach((id,i)=>{if(i){const previous=path[i-1];if(i>1){const incoming=edge(g,path[i-2],previous),outgoing=edge(g,previous,id);if(incoming!==3&&outgoing!==3&&!(incoming===2&&outgoing===2)){angle+=turn*((incoming===1&&outgoing===1)?(Math.PI-109.5*Math.PI/180):Math.PI/3);turn*=-1;}}x+=110*Math.cos(angle);y+=110*Math.sin(angle);}let a=by(id);a.x=x;a.y=y;placedIds.add(id);});}
  const sp3Place=(a,n)=>{const z=by(adj(a.id).find(v=>placedIds.has(v))),o1=edge(g,a.id,z.id),o2=edge(g,a.id,n),phi=Math.atan2(z.y-a.y,z.x-a.x);
   let cand;if(o1===3||o2===3||(o1===2&&o2===2))cand=[phi+Math.PI];else{const th=(o1===2||o2===2)?2*Math.PI/3:109.5*Math.PI/180;cand=[phi+th,phi-th];}
@@ -1069,8 +1080,34 @@ $('studyProgressDetails').addEventListener('toggle',()=>{try{localStorage.setIte
 const requestedCourse=new URLSearchParams(location.search).get('course');if(['1A','3B'].includes(requestedCourse?.toUpperCase())){course=requestedCourse.toUpperCase();document.querySelectorAll('[data-course]').forEach(b=>b.classList.toggle('active',b.dataset.course===course));}
 /* deep link: ?mode=geometry|polarity|… opens that skill, as if its button was tapped (CHEM 1A-only skills stay locked in 3A) */
 const requestedMode=(new URLSearchParams(location.search).get('mode')||'').toLowerCase(),deepMode=activeModes().some(m=>m[0]===requestedMode)&&!(course==='3A'&&['large','exceptions','resonance'].includes(requestedMode));if(deepMode)mode=requestedMode;
-renderModes();nextQuestion();if(deepMode)$('practice').scrollIntoView({block:'start',behavior:'auto'});
+/* ---- Lab embed (CHEM 3B virtual labs): ?embed=1&mol=<id> ----
+   Opens straight to building that one molecule in the 3B structure builder (atoms, bonds, H and lone pairs), with no menus,
+   scores, references or other questions. A correct build posts {source:'drdan-game',game:'lewisstructures',id,done:true}
+   (plus assisted:true after Show Answer) to the parent page. Show Answer appears after 3 tries, like the labs' 3-try rule.
+   The page posts its height ({height}) so the lab can size the frame, and keeps the drawing in sessionStorage across reloads.
+   Without embed=1 (or with an unknown id) nothing changes. Ids: */
+const EMBED_MOLS={ethene:'Ethene',propene:'Propene','cis-2-butene':'cis-2-Butene',cyclobutene:'Cyclobutene',ethyne:'Ethyne (acetylene)',
+ ethanol:'Ethanol','2-propanol':'Propan-2-ol (isopropyl alcohol)','t-butyl-alcohol':'2-Methylpropan-2-ol (tert-butyl alcohol)','salicylic-acid':'Salicylic acid (2-hydroxybenzoic acid)',
+ '1-butanol':'Butan-1-ol','2-butanol':'Butan-2-ol (sec-butyl alcohol)','2-methyl-1-propanol':'2-Methylpropan-1-ol (isobutyl alcohol)',
+ glycine:'Aminoethanoic acid (glycine)',alanine:'Alanine (uncharged form)',serine:'Serine (uncharged form)'};
+const EMBED=(()=>{try{const p=new URLSearchParams(location.search),id=(p.get('mol')||'').toLowerCase(),x=p.get('embed')==='1'&&EMBED_MOLS[id]&&ORGANIC_BANK.find(m=>m.name===EMBED_MOLS[id]);return x?{id,x}:null}catch(e){return null}})();
+function startEmbed(){const E=EMBED,key='lewis-embed-'+E.id,post=m=>{try{if(parent!==window)parent.postMessage({source:'drdan-game',game:'lewisstructures',id:E.id,...m},'*')}catch(e){}};
+ document.documentElement.classList.add('embed');course='3B';mode='expanded';renderModes();
+ bags['3Bexpanded:'+organicFilters.expanded]=[E.x.id];nextQuestion();stage=1;
+ try{const sv=JSON.parse(sessionStorage.getItem(key)||'null');if(sv&&Array.isArray(sv.atoms)){atoms=sv.atoms;bonds=sv.bonds;counter=Math.max(counter,...atoms.map(a=>a.id),0);}}catch(e){}
+ renderQuestion();$('modeBadge').textContent='CHEM 3B lab • build this model';$('prompt').textContent='Build '+E.x.name+': every atom, including H, every bond and every lone pair. Then tap Check Answer.'+(E.x.note?' '+E.x.note:'');
+ let tries=0;$('reveal').hidden=true;
+ const _draw=draw;draw=function(){_draw();try{sessionStorage.setItem(key,JSON.stringify({atoms,bonds}))}catch(e){}};
+ const _lose=lose;lose=function(t){_lose(t);if(++tries>=3)$('reveal').hidden=false;};
+ const _win=win;win=function(t){_win(t);const d=$('feedback').querySelector('.result-details');if(d)d.textContent=t+(assistance?'\nShown answer: the lab marks this model (shown).':'')+'\nModel done. Go back to the lab page for the next step.';post({done:true,assisted:!!assistance});};
+ const size=()=>post({height:Math.ceil(document.querySelector('.app').getBoundingClientRect().height)+4});if(window.ResizeObserver)new ResizeObserver(size).observe(document.body);size();post({ready:true});}
+if(EMBED)startEmbed();else{renderModes();nextQuestion();if(deepMode)$('practice').scrollIntoView({block:'start',behavior:'auto'});}
 </script>
+<style id="embedStyles">
+/* ?embed=1 lab mode: only the question card */
+html.embed .hero,html.embed #quickStart,html.embed #modePicker,html.embed .topbar,html.embed aside.ref,html.embed #studyProgressDetails,html.embed .footer,html.embed #bottomNewQuestion,html.embed #organicControls,html.embed #guide{display:none!important}
+html.embed [hidden]{display:none!important}html.embed .app{padding:0}html.embed .layout{display:block}html.embed #practice{margin:0;border-radius:0;box-shadow:none}
+</style>
 <style id="lassoStyles">
 .lasso-bar{display:none}
 .lasso-bar.show{display:flex;position:absolute;left:10px;right:10px;top:10px;z-index:5;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;background:#eaf5fdee;backdrop-filter:blur(2px);border:2px solid #9fd0f2;border-radius:13px;padding:6px 10px;font-size:.9rem;box-shadow:0 4px 12px #2a5a7a1a}
