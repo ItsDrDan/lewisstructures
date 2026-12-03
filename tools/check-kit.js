@@ -24,7 +24,8 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r); });
 const LAB = ['ethene', 'propene', 'cis-2-butene', 'cyclobutene', 'ethyne', 'ethanol', '2-propanol', 't-butyl-alcohol', 'salicylic-acid', '1-butanol', '2-butanol', '2-methyl-1-propanol', 'glycine', 'alanine', 'serine',
   'trans-2-butene', 'ammonia', 'methylamine', 'dimethylamine', 'trimethylamine', 'aniline', 'isopropylamine', 'propylamine', 'ethylmethylamine', 'methylammonium',
-  'glycine-zwitterion', 'glycine-anion', 'glycine-cation', 'valine', 'leucine', 'threonine', 'cysteine', 'methionine', 'aspartic-acid', 'asparagine', 'lysine', 'phenylalanine', 'tyrosine'];
+  'glycine-zwitterion', 'glycine-anion', 'glycine-cation', 'valine', 'leucine', 'threonine', 'cysteine', 'methionine', 'aspartic-acid', 'asparagine', 'lysine', 'phenylalanine', 'tyrosine',
+  /* 2026-12-03 */ 'propanal', 'propanone', 'acetic-acid', 'acetamide', 'methyl-acetate', 'deoxyribose', 'ribose'];
 /* in-page drivers (element.click(): the logic, not the hit test; real taps are on the iPhone list) */
 const DRV = `window.T={kb:()=>window.__kit.kb,S:()=>window.__kit.kb.state,
   c:s=>{const e=document.querySelector(s);if(!e)throw new Error('missing '+s);e.click();},
@@ -185,6 +186,38 @@ const DRV = `window.T={kb:()=>window.__kit.kb,S:()=>window.__kit.kb.state,
   /* methylamine → methylammonium */
   { const r = await change('?embed=1&mol=methylammonium&from=methylamine', 'methylammonium', async fr => { await fr.evaluate(() => { T.tool('addH'); T.atom(T.idx('N')); T.mark(); }); await fr.click('#check'); return {}; });
     ok(/bond it to the nitrogen where the lone pair is/.test(r.start.prompt), 'methylammonium: manual step missing'); ok(r.msgs.some(x => x.done && x.charge === 1), 'methylammonium did not pass with charge +1'); }
+  /* 2026-12-03: the instructor-check model steps, changed by taps in the kit (rm, build, bond, H → OH), then the lone pairs drawn */
+  const LP = () => { atoms.forEach(a => { a.lp = a.s === 'O' ? 2 : a.s === 'N' ? 1 : 0; a.u = 0; }); draw(); };
+  const carbonyl = 'T.S().g.a.findIndex((x, i) => x.el === "C" && T.S().g.b.some(b => b.o === 2 && (b.i === i || b.j === i)))';
+  { const r = await change('?embed=1&mol=acetamide&from=acetic-acid', 'acetamide-from-acid', async fr => { await fr.evaluate(c => { const g = () => T.S().g, C = (0, eval)(c);
+      T.tool('rm'); const oh = g().a.findIndex((x, i) => x.el === 'O' && T.nb(i).length === 2); T.atom(T.nb(oh).find(k => g().a[k].el === 'H'));
+      T.atom(g().a.findIndex((x, i) => x.el === 'O' && T.nb(i).length === 1 && !g().b.some(b => b.o === 2 && (b.i === i || b.j === i))));
+      T.tool('build'); const cc = (0, eval)(c); T.atom(cc); T.add('N'); T.atom(cc); const n = T.idx('N'); T.atom(n); T.add('H'); T.add('H'); T.atom(n); }, carbonyl);
+      await fr.click('#check'); const kitMsg = await fr.evaluate(() => T.fb()); await fr.evaluate(LP); await fr.click('#check'); return {kitMsg, fb: await fr.evaluate(() => T.fb())}; });
+    ok(/Remove the –OH from the acid and one H from the ammonia/.test(r.start.prompt) && r.start.atoms === 8, 'acetamide: wrong start ' + JSON.stringify(r.start));
+    ok(r.msgs.some(x => x.done && x.id === 'acetamide' && x.from === 'acetic-acid'), 'acetamide from acetic acid (–OH off, N on, H filled) did not pass: ' + r.kitMsg + ' | ' + r.fb); }
+  { const r = await change('?embed=1&mol=acetic-acid&from=acetamide', 'acid-from-amide', async fr => { await fr.evaluate(c => { const g = () => T.S().g;
+      T.tool('rm'); for (let k = 0; k < 2; k++){ const n = T.idx('N'); T.atom(T.nb(n).find(j => g().a[j].el === 'H')); } T.atom(T.idx('N'));
+      T.tool('build'); const cc = (0, eval)(c); T.atom(cc); T.add('O'); T.atom(cc); const o = g().a.findIndex((x, i) => x.el === 'O' && Kit3D.holesLeft(g(), i, window.__kit.kit) > 0); T.fill(o); }, carbonyl);
+      await fr.evaluate(LP); await fr.click('#check'); return {fb: await fr.evaluate(() => T.fb())}; });
+    ok(/break the C–N bond, add –OH to the carbonyl carbon/.test(r.start.prompt), 'acid from amide: manual step missing: ' + r.start.prompt);
+    ok(r.msgs.some(x => x.done && x.id === 'acetic-acid' && x.from === 'acetamide'), 'acetic acid from acetamide did not pass: ' + r.fb); }
+  { const r = await change('?embed=1&mol=methyl-acetate&from=propanone', 'propanone-try-ox', async fr => {
+      await fr.click('#check'); const same = await fr.evaluate(() => T.fb());
+      await fr.evaluate(c => { const g = () => T.S().g, cc = (0, eval)(c); T.tool('rm'); const me = T.nb(cc).find(k => g().a[k].el === 'C'); T.bond(g().b.findIndex(b => (b.i === cc && b.j === me) || (b.j === cc && b.i === me)));
+        T.tool('build'); const c2 = (0, eval)(c); T.atom(c2); T.add('O'); T.atom(c2); const o = g().a.findIndex((x, i) => x.el === 'O' && Kit3D.holesLeft(g(), i, window.__kit.kit) > 0);
+        const loose = g().a.findIndex((x, i) => x.el === 'C' && Kit3D.holesLeft(g(), i, window.__kit.kit) > 0); T.atom(o); T.atom(loose); }, carbonyl);
+      await fr.evaluate(LP); await fr.click('#check'); return {same, fb: await fr.evaluate(() => T.fb())}; });
+    ok(/where propanal had its H/.test(r.start.prompt), 'A.6: manual step missing: ' + r.start.prompt);
+    ok(r.msgs.filter(x => x.done).length === 1 && r.msgs.some(x => x.done && x.id === 'methyl-acetate' && x.from === 'propanone'), 'A.6: the O inserted between the carbonyl C and a CH₃ did not pass (or the unchanged model passed): ' + r.same + ' | ' + r.fb); }
+  { const r = await change('?embed=1&mol=trans-2-butene&from=cis-2-butene', 'trans-from-cis', async fr => { await fr.evaluate(() => T.kv('draw')); await fr.click('#check'); return {fb: await fr.evaluate(() => T.fb())}; });
+    ok(!r.msgs.some(x => x.done), 'trans-2-butene: the unchanged cis model passed'); ok(/opposite sides/.test(r.start.prompt) && r.start.atoms === 12, 'trans: wrong start ' + JSON.stringify(r.start)); }
+  for (const [where, good] of [['c2', true], ['c5', false]]) {
+    const r = await change('?embed=1&mol=ribose&from=deoxyribose', 'ribose-' + where, async fr => { await fr.evaluate(where => { const g = T.S().g; T.tool('swapOH');
+        const c = g.a.findIndex((x, i) => x.el === 'C' && T.nb(i).filter(k => g.a[k].el === 'H').length === 2 && T.nb(i).some(k => g.a[k].el === 'O') === (where === 'c5')); T.atom(T.nb(c).find(k => g.a[k].el === 'H')); }, where);
+      await fr.evaluate(LP); await fr.click('#check'); return {fb: await fr.evaluate(() => T.fb())}; });
+    ok(r.start.tools.includes('swapOH') && /C2′/.test(r.start.prompt), 'ribose: wrong start ' + JSON.stringify(r.start));
+    ok(r.msgs.some(x => x.done && x.from === 'deoxyribose') === good, `ribose: H → OH on ${where} ${good ? 'did not pass' : 'passed'}: ${r.fb}`); }
   /* charged targets without from: no giveaway either */
   for (const id of ['glycine-zwitterion', 'glycine-anion', 'glycine-cation', 'methylammonium']) { const {ctx, fr} = await open('?embed=1&mol=' + id); await noGive(fr, id);
     await fr.evaluate(() => T.kv('draw')); await noGive(fr, id + ' (draw)'); await ctx.close(); }
