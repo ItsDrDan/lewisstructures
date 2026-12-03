@@ -16,7 +16,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 const IDS = ['ethene', 'propene', 'cis-2-butene', 'cyclobutene', 'ethyne', 'ethanol', '2-propanol', 't-butyl-alcohol', 'salicylic-acid', '1-butanol', '2-butanol', '2-methyl-1-propanol', 'glycine', 'alanine', 'serine',
   /* round C (2026-12-02) */ 'trans-2-butene', 'ammonia', 'methylamine', 'dimethylamine', 'trimethylamine', 'aniline', 'isopropylamine', 'propylamine', 'ethylmethylamine', 'methylammonium',
   'glycine-zwitterion', 'glycine-anion', 'glycine-cation', 'valine', 'leucine', 'threonine', 'cysteine', 'methionine', 'aspartic-acid', 'asparagine', 'lysine', 'phenylalanine', 'tyrosine',
-  /* 2026-12-03: instructor-check model steps */ 'propanal', 'propanone', 'acetic-acid', 'acetamide', 'methyl-acetate', 'deoxyribose', 'ribose'];
+  /* 2026-12-03: instructor-check model steps */ 'propanal', 'propanone', 'acetic-acid', 'acetamide', 'methyl-acetate', 'deoxyribose', 'ribose', 'phosphoric-acid', 'nucleotide', 'propanone-try'];
 (async () => { await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
   const b = await chromium.launch(); let fails = 0, n = 0;
   const fail = (id, m) => { fails++; console.log('FAIL', id, m); };

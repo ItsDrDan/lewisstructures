@@ -4,8 +4,10 @@
      github/aminoacids                       Peptide Party! (Zwitterion & pH mode) copies this file
    It grew out of the CHEM 3A Exp 6a kit (chem3alabs/labs/6a): the same kit colors, hole limits, ideal angles and ball-and-stick look.
    The organic kit (CHEM 3B labs): black C 4 holes, white H 1, red O 2, blue N 4 (the 4th hole holds the lone pair, or the H⁺ of an
-   ammonium ion), yellow S 2, green Cl, orange Br, purple I 1. Short rigid connectors make single bonds; a double bond takes 2 long
-   flexible connectors and a triple bond 3.
+   ammonium ion), yellow S 2, green Cl, orange Br, purple I 1, and (2026-12-03, CHEM 3B Exp 15) phosphorus: purple, as the CHEM 3B
+   manual's kit table (Exp 1 Table 3) colors it, a lighter violet than iodine, with 5 holes so a phosphate (one P=O on 2 long
+   connectors plus three P–O) fits, as on the 5-hole phosphorus of organic kits. Short rigid connectors make single bonds; a double
+   bond takes 2 long flexible connectors and a triple bond 3.
 
    ============================================== API ==============================================
    Graph   g = {a: [{el, lp, q, id, p}], b: [{i, j, o}]}
@@ -36,7 +38,8 @@
    Kit3D.viewer(host, g, o)   turnable picture: drag sideways, ↺ ↻ ⤒ ⤓ buttons, arrow keys. o {geo, lp, label, onAtom(i), w, h}.
                               Returns {set(g, geo), setLP(on), view, el}. With onAtom, each ball is a 44 px button.
    Kit3D.builder(host, o)     the hands-on kit: tray of balls, 3-D stage with open holes, kit limits, undo.
-                              o {g, kit, tools: ['addH', 'rmH', 'moveH', 'swapOH'], onChange(g, info), label, note}
+                              o {g, kit, tools: ['addH', 'rmH', 'moveH', 'swapOH', 'mark'], onChange(g, info), label, note}
+                              'mark' (2026-12-03): tap a ball to mark it (atom.mk = 1) or unmark it; the graph is otherwise unchanged.
                               Returns {load(g), get(), el, say(msg)}. onChange gets the new graph (with p) after every change.
    =================================================================================================== */
 (function (root) {
@@ -53,9 +56,10 @@ const EL = {
   F: {name: 'Fluorine', color: 'light green', c: '#9bd77a', tx: '#10230a', holes: 1, lp: 3, r: .38, cov: .71},
   Cl: {name: 'Chlorine', color: 'green', c: '#46ad4f', tx: '#0b1f10', holes: 1, lp: 3, r: .50, cov: .99},
   Br: {name: 'Bromine', color: 'orange', c: '#ef8d2c', tx: '#2a1600', holes: 1, lp: 3, r: .54, cov: 1.14},
-  I: {name: 'Iodine', color: 'purple', c: '#7d47b8', tx: '#ffffff', holes: 1, lp: 3, r: .58, cov: 1.33}};
+  I: {name: 'Iodine', color: 'purple', c: '#7d47b8', tx: '#ffffff', holes: 1, lp: 3, r: .58, cov: 1.33},
+  P: {name: 'Phosphorus', color: 'purple', c: '#9a55d8', tx: '#ffffff', holes: 5, lp: 0, r: .52, cov: 1.07}};
 /* other elements (VSEPR viewers only): CPK-like colors, gray when unknown */
-const MORE = {P: '#f08a24', B: '#f2a7a0', Be: '#8fd68a', Si: '#c9b48f', Xe: '#3fb4c8', Kr: '#5cc8d8', Ar: '#80d1e3', Ne: '#b3e3f5', He: '#d9ffff',
+const MORE = {B: '#f2a7a0', Be: '#8fd68a', Si: '#c9b48f', Xe: '#3fb4c8', Kr: '#5cc8d8', Ar: '#80d1e3', Ne: '#b3e3f5', He: '#d9ffff',
   Se: '#d79a33', Te: '#b5793a', As: '#b07fd0', Sb: '#9e7bc2', Ge: '#8fa3a8', Sn: '#8a9aa0', Al: '#b9a3a3', Ga: '#c29898', Li: '#c58af0',
   Na: '#ab7ef2', K: '#8f5fe0', Mg: '#7fdc4f', Ca: '#4fd14f'};
 const elOf = el => EL[el] || (() => { const c = MORE[el] || '#9aa3ad'; return {name: el, color: 'gray', c, tx: lum(c) > .55 ? '#1e293b' : '#ffffff', holes: 4, lp: 0, r: .5, cov: 1.1}; })();
@@ -385,14 +389,14 @@ function viewer(host, g, o = {}){ injectCSS(); const st = {g, geo: o.geo || layo
   return {el: wrap, view: V0, set(g2, geo2){ st.g = g2; st.geo = geo2 || layout(g2, o.kit); build(); }, setLP(on){ st.lp = !!on; draw(); }, redraw: draw}; }
 
 /* ---------------- builder ---------------- */
-const TOOLS = {build: ['🔗', 'Build'], rm: ['✕', 'Remove'], addH: ['+', 'Add H⁺'], rmH: ['−', 'Take H⁺'], moveH: ['⇢', 'Move H⁺'], swapOH: ['⇄', 'H → OH']};
+const TOOLS = {build: ['🔗', 'Build'], rm: ['✕', 'Remove'], addH: ['+', 'Add H⁺'], rmH: ['−', 'Take H⁺'], moveH: ['⇢', 'Move H⁺'], swapOH: ['⇄', 'H → OH'], mark: ['🔍', 'Mark']};
 const TIP = {build: 'Tap a ball in the model to pick it: its open holes show. Tap a hole (or turn the model) to choose where the next ball goes, then tap a ball in the kit. Tap two balls in the model to bond them; tap a bond to make it double, then triple.',
-  rm: 'Tap a ball or a bond to take it off.', addH: 'Tap the atom that takes the H⁺.', rmH: 'Tap the H that leaves as H⁺.', moveH: 'Tap the H that moves, then tap the atom it moves to.', swapOH: 'Tap the H that becomes –OH.'};
+  rm: 'Tap a ball or a bond to take it off.', addH: 'Tap the atom that takes the H⁺.', rmH: 'Tap the H that leaves as H⁺.', moveH: 'Tap the H that moves, then tap the atom it moves to.', swapOH: 'Tap the H that becomes –OH.', mark: 'Tap a ball to mark it. Tap it again to take the mark off.'};
 function builder(host, o = {}){ injectCSS(); const kit = o.kit || KITS.organic, tools = ['build', 'rm', ...(o.tools || [])];
   const S = {g: {a: [], b: []}, geo: null, sel: null, hole: null, tool: 'build', moveFrom: null, hist: [], msg: o.note || '', warn: false, V: {yaw: .55, pitch: .32}};
   const relayout = () => { S.geo = layout(S.g, kit); S.g.a.forEach((x, i) => { x.p = S.geo.P[i].slice(); }); };
   const frontHole = i => { if (i == null || !S.g.a[i] || holesLeft(S.g, i, kit) <= 0) return null; const R = rotP(S.V.yaw, S.V.pitch), H = (S.geo.HD[i] || []).slice(0, holesLeft(S.g, i, kit)); let b = null, bz = -9; H.forEach((d, k) => { const q = R(d), z = Math.hypot(q[0], q[1]) + .35 * q[2]; if (z > bz + 1e-6){ bz = z; b = k; } }); return b; }; /* the marked hole: the one most across the screen (a new ball there is easy to see), a little toward you */
-  const lab = i => { const x = S.g.a[i], E = elOf(x.el), n = Math.max(0, holesLeft(S.g, i, kit)); return `${name(S.g, i)}, ${E.color} ball, ${bsum(S.g, i)} of ${plural(holesOf(x.el, kit), 'hole')} filled${n ? '' : ''}${x.q ? `, charge mark ${x.q > 0 ? '+' : '−'}` : ''}${S.sel === i ? ', picked' : ''}${S.moveFrom === i ? ', moving' : ''}`; };
+  const lab = i => { const x = S.g.a[i], E = elOf(x.el), n = Math.max(0, holesLeft(S.g, i, kit)); return `${name(S.g, i)}, ${E.color} ball, ${bsum(S.g, i)} of ${plural(holesOf(x.el, kit), 'hole')} filled${n ? '' : ''}${x.q ? `, charge mark ${x.q > 0 ? '+' : '−'}` : ''}${S.sel === i ? ', picked' : ''}${S.moveFrom === i ? ', moving' : ''}${x.mk ? ', marked' : ''}`; };
   function html(){ const g = S.g, c = counts(g), cn = conn(g), els = Object.keys(kit.supply || {}).filter(e => kit.supply[e] > 0);
     const tray = `<div class="k3-tray" role="group" aria-label="Model kit balls">${els.map(e => { const left = kit.supply[e] - (c[e] || 0), E = elOf(e);
       return `<button type="button" class="k3b ${left > 0 ? '' : 'out'}" data-add="${e}"><span class="k3-ball" style="${ballCSS(e)}" aria-hidden="true">${e}</span><span><span class="sr">Add a ${E.color} ${E.name.toLowerCase()} ball, ${plural(holesOf(e, kit), 'hole')}: </span><small>${left} left</small></span></button>`; }).join('')}</div>`;
@@ -404,7 +408,7 @@ function builder(host, o = {}){ injectCSS(); const kit = o.kit || KITS.organic, 
       <p class="k3-stat sr">${esc(TIP[S.tool] || '')}</p></div>`; }
   function place(){ const st = host.querySelector('.k3-stage'); if (!st) return; const g = S.g, geo = S.geo, pos = project(geo, S.V, SW, SH);
     if (S.sel != null && S.hole == null) S.hole = frontHole(S.sel);
-    st.querySelector('.k3-svg').innerHTML = g.a.length ? svg(g, geo, S.V, {holes: !o.readOnly, kit, sel: S.sel, hole: S.hole, mark: S.moveFrom != null ? [S.moveFrom] : null, label: o.label || 'Your model'}) : '';
+    st.querySelector('.k3-svg').innerHTML = g.a.length ? svg(g, geo, S.V, {holes: !o.readOnly, kit, sel: S.sel, hole: S.hole, mark: (() => { const m = g.a.map((x, i) => x.mk ? i : -1).filter(i => i >= 0); if (S.moveFrom != null) m.push(S.moveFrom); return m.length ? m : null; })(), label: o.label || 'Your model'}) : '';
     const zi = []; pos.map((p, i) => i).sort((a, b) => pos[a].z - pos[b].z).forEach((i, r) => { zi[i] = 3 + r; });
     st.querySelectorAll('.k3-ab').forEach(b => { const i = +b.dataset.a, p = pos[i]; if (!p) return; b.style.left = (p.x / SW * 100).toFixed(2) + '%'; b.style.top = (p.y / SH * 100).toFixed(2) + '%'; b.style.zIndex = (i === S.sel || i === S.moveFrom) ? 50 : zi[i]; });
     st.querySelectorAll('.k3-bh').forEach(b => { const x = g.b[+b.dataset.b]; if (!x) return; const A = pos[x.i], B = pos[x.j]; b.style.left = ((A.x + B.x) / 2 / SW * 100).toFixed(2) + '%'; b.style.top = ((A.y + B.y) / 2 / SH * 100).toFixed(2) + '%'; });
@@ -431,6 +435,7 @@ function builder(host, o = {}){ injectCSS(); const kit = o.kit || KITS.organic, 
     host.querySelectorAll('.k3-ab').forEach(b => b.onclick = () => { const i = +b.dataset.a, f = `.k3-ab[data-a="${i}"]`, g = S.g;
       if (o.readOnly){ if (o.onAtom) o.onAtom(i); return; }
       if (S.tool === 'rm'){ S.sel = null; return apply(op.rmAtom(g, i), {op: 'rmAtom'}); }
+      if (S.tool === 'mark'){ const h = cp(g); if (h.a[i].mk) delete h.a[i].mk; else h.a[i].mk = 1; return apply({g: h, msg: `${name(h, i)} ${h.a[i].mk ? 'marked' : 'unmarked'}.`}, {op: 'mark'}, f); }
       if (S.tool === 'addH') return apply(op.addHplus(g, i, kit, (S.geo.HD[i] || [])[frontHole(i) || 0]), {op: 'addH'}, f);
       if (S.tool === 'rmH') return apply(op.rmHplus(g, i), {op: 'rmH'});
       if (S.tool === 'swapOH') return apply(op.swapHtoOH(g, i, kit), {op: 'swapOH'}, f);

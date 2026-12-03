@@ -355,7 +355,7 @@ add('carbodiimide-new','Carbodiimide','HNCNH',graph('C N N H H',[[0,1,2],[0,2,2]
 function referenceDiagram(electronGroup,lp){let n=electronGroup-lp,g=graph(['E',...Array(n).fill('X')].join(' '),Array.from({length:n},(_,i)=>[0,i+1,1]),[lp,...Array(n).fill(0)]);let tidy=arrange(g);return `<svg viewBox="${Math.min(...tidy.atoms.map(a=>a.x))-52} ${Math.min(...tidy.atoms.map(a=>a.y))-52} ${Math.max(...tidy.atoms.map(a=>a.x))-Math.min(...tidy.atoms.map(a=>a.x))+104} ${Math.max(...tidy.atoms.map(a=>a.y))-Math.min(...tidy.atoms.map(a=>a.y))+104}" role="img" aria-label="${shapeLabel(VSEPR_REFERENCE.find(r=>r[0]===electronGroup&&r[1]===lp)[2])}, ${lp} lone pairs">${svgGraph(tidy,{formalCharges:false,showCharge:false})}</svg>`;}
 function renderVseprReference(){COLORS.E='#c6d6fb';COLORS.X='#dff0e6';$('vseprQuick').innerHTML='<table class="vsepr-quick"><thead><tr><th scope="col">Electron<br>groups</th><th scope="col">Lone<br>pairs</th><th scope="col">Molecular shape / angles</th></tr></thead><tbody>'+VSEPR_REFERENCE.map(([sn,lp,shape,angles])=>`<tr class="vsepr-row-${sn}"><td>${sn}</td><td>${lp}</td><td><b>${shapeLabel(shape)}</b><br><small>${angles}</small></td></tr>`).join('')+'</tbody></table>';$('openVseprChart').onclick=()=>{ $('vseprMatrix').innerHTML='<table class="vsepr-matrix"><thead><tr><th scope="col">Electron<br>groups</th>'+[0,1,2,3,4].map(lp=>`<th scope="col">${lp===0?'Basic geometry<br>':''}${lp} lone ${lp===1?'pair':'pairs'}</th>`).join('')+'</tr></thead><tbody>'+[2,3,4,5,6].map(sn=>`<tr class="vsepr-row-${sn}"><td>${sn}</td>`+[0,1,2,3,4].map(lp=>{let row=VSEPR_REFERENCE.find(r=>r[0]===sn&&r[1]===lp);return row?`<td>${referenceDiagram(sn,lp)}<b>${shapeLabel(row[2])}</b><small>${row[3]}</small></td>`:'<td class="empty-cell">—</td>';}).join('')+'</tr>').join('')+'</tbody></table>';$('vseprDialog').showModal();};$('closeVseprChart').onclick=()=>$('vseprDialog').close();}
 // CHEM 3B: neutral introductory organic structures, with explicit connectivity.
-const ORGANIC_VALENCE={C:4,N:3,O:2,S:2,F:1,Cl:1,Br:1,I:1};
+const ORGANIC_VALENCE={C:4,N:3,O:2,S:2,F:1,Cl:1,Br:1,I:1,P:5};/* P (2026-12-03, lab-only Exp 15 phosphate): one P=O and three P–O, every formal charge zero */
 // Tries the usual reading first; only if that fails the valence check, retries v=1 without the CO→C(=O) shorthand (ethers such as (CH3)3COCH3)
 // and v=2 with the CO2H, CO2R and CHOH shorthands. The first error is reported.
 function parseCondensed(raw){let err;for(const v of [0,1,2,3]){try{return parseCondensedOnce(raw,v);}catch(e){err=err||e;}}throw err;}
@@ -489,7 +489,7 @@ org('1,4-Dichlorobutane','ClCH2CH2CH2CH2Cl','haloalkane',S(3));
 
 // ---- Lab-only molecules for the CHEM 3B virtual labs (?embed=1&mol=…, see the end of the script). Tagged 'embed' only,
 // so no practice pool, sampler or saved question id changes. Ring molecules give their heavy-atom graph directly (opts.hg).
-function ringHG(spec,edges){return {atoms:spec.split(' ').map((t,i)=>{const s=/^(Cl|Br|[CNOSFI])/.exec(t)[0];return {id:i,s,lp:s==='N'?1:['O','S'].includes(s)?2:['F','Cl','Br','I'].includes(s)?3:0,u:0,h:Number(t.slice(s.length)||0)};}),bonds:edges.map(([a,b,o])=>({a,b,order:o||1}))};}
+function ringHG(spec,edges){return {atoms:spec.split(' ').map((t,i)=>{const s=/^(Cl|Br|[CNOSFIP])/.exec(t)[0];return {id:i,s,lp:s==='N'?1:['O','S'].includes(s)?2:['F','Cl','Br','I'].includes(s)?3:0,u:0,h:Number(t.slice(s.length)||0)};}),bonds:edges.map(([a,b,o])=>({a,b,order:o||1}))};}
 function orgLab(name,condensed,family,opts={}){const x=org(name,condensed,family,opts);x.tags=['embed'];x.embedOnly=true;if(opts.stereo)x.g.stereo=x.hg.stereo=opts.stereo;return x;}
 // Charged lab species: parse the neutral form, then N⁺ gains an H and loses its lone pair, O⁻ loses its H and gains a lone pair.
 // Each charged atom keeps its formal charge as q (the answer's charge mark); the builder adds a ± Charge tool for these.
@@ -517,7 +517,13 @@ ionLab('Glycine in acid (cation)','NH2CH2C(=O)OH','H3N⁺CH2COOH','acid',{0:1},{
 // ring of four C and one O with C5′ outside as –CH₂OH (ring O 0, C1′ 1, C2′ 2, C3′ 3, C4′ 4, C5′ 5). Ring stereo is not asked. Lab-only.
 {const fur=rib=>ringHG('O0 C1 '+(rib?'C1':'C2')+' C1 C1 C2 O1 O1 O1'+(rib?' O1':''),[[0,1],[1,2],[2,3],[3,4],[4,0],[1,6],[3,7],[4,5],[5,8],...(rib?[[2,9]]:[])]);
  orgLab('2-Deoxyribose (ring form)','C5H10O4 (ring)','alcohol',{polar:true,hg:fur(0),note:'A five-membered ring of four C and one O; C5′ is –CH₂OH outside the ring; –OH on C1′ and C3′; only H on C2′.'});
- orgLab('Ribose (ring form)','C5H10O5 (ring)','alcohol',{polar:true,hg:fur(1),note:'Deoxyribose with an –OH in place of one H on C2′.'});}
+ orgLab('Ribose (ring form)','C5H10O5 (ring)','alcohol',{polar:true,hg:fur(1),note:'Deoxyribose with an –OH in place of one H on C2′.'});
+ // 2026-12-03 (NUCLEIC-2026-12-03.md): Exp 15 A.2 as the manual builds it with the kit. Phosphoric acid is drawn P=O with three P–OH (every formal
+ // charge zero; the kit's 5-hole purple P). The nucleotide: deoxyribose (ring O 0, C1′ 1 … C5′ 5, O3′ 6) with O5′ (7) bonded to the P (8) of the
+ // phosphate (P=O 9, P–OH 10, 11), and an N (12, with 2 H: the single N that stands for the base) on C1′; the two waters the condensations made
+ // (13, 14) sit beside it, as the manual's instructor check asks. Lab-only.
+ orgLab('Phosphoric acid','H3PO4','acid',{polar:true,hg:ringHG('P0 O0 O1 O1 O1',[[0,1,2],[0,2],[0,3],[0,4]]),note:'Phosphorus makes 5 bonds here: one P=O and three P–O.'});
+ orgLab('Nucleotide model (deoxyribose, phosphate and an N for the base) with its two waters','nucleotide + 2 H2O','alcohol',{polar:true,hg:ringHG('O0 C1 C2 C1 C1 C2 O1 O0 P0 O0 O1 O1 N2 O2 O2',[[0,1],[1,2],[2,3],[3,4],[4,0],[3,6],[4,5],[5,7],[7,8],[8,9,2],[8,10],[8,11],[1,12]]),note:'The nucleotide and the two water molecules removed to make it.'});}
 
 const ORGANIC_FAMILIES={hydro:'Hydrocarbons • alkanes, alkenes, alkynes',all:'All introductory groups',branches:'Iso / sec / tert examples',alkane:'Alkanes',alkene:'Alkenes',alkyne:'Alkynes',alcohol:'Alcohols',ether:'Ethers',aldehyde:'Aldehydes',ketone:'Ketones',acid:'Carboxylic acids',ester:'Esters',amine:'Amines',amide:'Amides',nitrile:'Nitriles',haloalkane:'Haloalkanes and alkenyl halides',arene:'Arenes',thiol:'Thiols',sulfide:'Sulfides',disulfide:'Disulfides',challenge:'Optional • hemiacetals, acetals, hemiketals, ketals'};
 let organicFilters={expanded:'all',condensed:'hydro',skeletal:'hydro'},organicSource='mixed',sourceKind='name',skeletalElement='C',condensedValue='';
@@ -1149,7 +1155,9 @@ const EMBED_MOLS={ethene:'Ethene',propene:'Propene','cis-2-butene':'cis-2-Butene
  'aspartic-acid':'Aspartic acid (uncharged form)',asparagine:'Asparagine (uncharged form)',lysine:'Lysine (uncharged form)',phenylalanine:'Phenylalanine (uncharged form)',tyrosine:'Tyrosine (uncharged form)',
  /* 2026-12-03: the instructor-check model steps, built in the kit (e03 A.3, e05 A.4/A.6, e07 D.1/D.3, e15 A.1) */
  propanal:'Propanal',propanone:'Propanone (acetone)','acetic-acid':'Ethanoic acid (acetic acid)',acetamide:'Ethanamide (acetamide)','methyl-acetate':'Methyl ethanoate (methyl acetate)',
- deoxyribose:'2-Deoxyribose (ring form)',ribose:'Ribose (ring form)'};
+ deoxyribose:'2-Deoxyribose (ring form)',ribose:'Ribose (ring form)',
+ /* 2026-12-03 (NUCLEIC-2026-12-03.md): Exp 15 A.2 nucleotide (P ball) and Exp 5 A.6 (look at the propanone model) */
+ 'phosphoric-acid':'Phosphoric acid',nucleotide:'Nucleotide model (deoxyribose, phosphate and an N for the base) with its two waters','propanone-try':'Propanone (acetone)'};
 /* Change your model (round D, 2026-12-02): ?embed=1&mol=<target>&from=<previous> starts from the student's previous model (the drawing this
    browser tab finished or saved for <previous>, else that molecule rebuilt) and the student changes it as the manual says: swap an H for –OH,
    move an H⁺, or add or remove H⁺ (kit-view tools). Charged and changed targets (NOGIVE) never show their formula, atom counts or charge:
@@ -1163,7 +1171,12 @@ const EMBED_TASKS={
  'trans-2-butene':{'cis-2-butene':{title:'From your cis-2-butene model',change:'You cannot twist the double bond. Take your cis-2-butene model apart at the double bond and build trans-2-butene, with the two CH₃ groups on opposite sides. Then draw it.',tools:[]}},
  acetamide:{'acetic-acid':{title:'Amidation with your models (D.1)',change:'Your acetic acid model is here; an ammonia model is N with three H. Remove the –OH from the acid and one H from the ammonia (they leave as water: put those balls back), and join the carbonyl carbon to the nitrogen. Then draw the product.',tools:[]}},
  'acetic-acid':{acetamide:{title:'Hydrolysis with your models (D.3)',change:'Use your amide model and a water model: break the C–N bond, add –OH to the carbonyl carbon, and add H to the nitrogen. The nitrogen piece leaves as ammonia (put it back in the kit). Draw the organic product that stays.',tools:[]}},
- 'methyl-acetate':{propanone:{title:'Try to oxidize propanone (A.6)',change:'Try to oxidize your propanone model the same way you oxidized propanal: put an O between the carbonyl carbon and the atom that sits where propanal had its H. Look at the atoms bonded to the carbonyl carbon: which bond must you break? Then draw the result.',tools:[]}},
+ /* Exp 5 A.6 (Dr. Dan 2026-12-03: "whatever makes it the closest to drawing it and creating it on paper"): the manual asks the student to try the
+    propanal oxidation on the propanone model and look at the atoms bonded to its carbonyl carbon; nothing new is built or drawn. look: the model
+    must stay propanone, and the marked balls (🔍 Mark) must be exactly the atoms bonded to the C of C=O, checked against the key. */
+ 'propanone-try':{propanone:{title:'Try to oxidize propanone (A.6)',change:'Try to oxidize your propanone model the same way you oxidized propanal: in propanal, an O went in between the carbonyl carbon and its H. Look at the atoms bonded to the carbonyl carbon of propanone. Tap 🔍 Mark and mark each atom bonded to the carbonyl carbon, then tap Check Answer.',tools:['mark'],look:true}},
+ /* Exp 15 A.2: the student's ribose model (A.1) with a phosphoric acid model and an NH₃ model (the N that stands for the base) beside it (with) */
+ nucleotide:{ribose:{title:'Nucleotide (A.2)',change:'Change your model back to deoxyribose (only an –H on C2′), then form a nucleotide. (a) Attach a phosphate group: remove the –H from the –OH on C5′ and an –OH from phosphoric acid (H₃PO₄), and join the O on C5′ to the P. (b) Attach a base: remove the –OH from C1′ and an –H from the N that stands for the base, and join that N to C1′. Join the atoms you removed into two water molecules and set them beside the nucleotide. Then draw it all.',tools:[],with:['phosphoric-acid','ammonia']}},
  ribose:{deoxyribose:{title:'Ribose, from your deoxyribose model',change:'Convert your deoxyribose model to ribose by replacing the –H on C2′ (the ring carbon next to C1′ that has only H) with an –OH. Then draw ribose.',tools:['swapOH']}},
  deoxyribose:{'*':{title:'Deoxyribose (A.1)',build:'Build deoxyribose as a five-membered ring of four carbon atoms and one oxygen atom, with the fifth carbon (C5′) outside the ring as –CH₂OH. Put an –OH on C1′ and C3′, and only an –H on C2′. Then draw it.',tools:[]}},
  methylammonium:{'*':{title:'Methylamine as a base',change:'Take one H atom to stand for H⁺ from an acid and bond it to the nitrogen where the lone pair is. Then draw the new ion with its charge.',build:'Build the ion that forms when the N of methylamine takes an H⁺ from an acid. Draw it with its charge.',tools:['addH']}}};
@@ -1181,12 +1194,16 @@ function startEmbed(){const E=EMBED,key='lewis-embed-'+E.id+(E.from?'~'+E.from:'
  const TT=EMBED_TASKS[E.id]||{},T=TT[E.from||'*']||TT['*']||null,fromName=E.from?EMBED_MOLS[E.from].replace(/ \(.*\)$/,'').toLowerCase():'';NOGIVE=!!(q.charged||E.from);
  KITTOOLS=T?T.tools:E.from?['addH','rmH','moveH','swapOH']:null;
  if(E.from){const st=startFrom(E.from);if(st){atoms=copy(st.atoms);bonds=copy(st.bonds);E.src=st.src;counter=Math.max(counter,...atoms.map(a=>a.id),0);}}
+ /* with (2026-12-03): more models set out beside the student's own (the student's finished drawing of each, else rebuilt), with fresh ids */
+ if(E.from&&T&&T.with)T.with.forEach((wid,k)=>{const st=startFrom(wid);if(!st)return;const ix={};st.atoms.forEach(a=>{ix[a.id]=++counter;});
+  atoms.push(...st.atoms.map(a=>({...copy(a),id:ix[a.id],kp:undefined,x:Math.min(735,(a.x||400)*.5+420),y:Math.min(365,(a.y||215)*.5+(k?190:20))})));bonds.push(...st.bonds.map(b=>({...b,a:ix[b.a],b:ix[b.b]})));});
+ E.look=!!(T&&T.look);
  try{const sv=JSON.parse(sessionStorage.getItem(key)||'null');if(sv&&Array.isArray(sv.atoms)){atoms=sv.atoms;bonds=sv.bonds;counter=Math.max(counter,...atoms.map(a=>a.id),0);}}catch(e){}
  const task=T?(E.from?T.change:(T.build||T.change)):E.from?'Change your '+fromName+' model into '+E.x.name.replace(/ \(.*\)$/,'').toLowerCase()+'. Then draw it.':'';
  if(NOGIVE)q.note=task;
  renderQuestion();$('modeBadge').textContent='CHEM 3B lab • '+(E.from?'change your model':'build this model');
  if(NOGIVE){$('questionTitle').textContent=T?T.title:E.x.name;$('formula').innerHTML='';}
- $('prompt').textContent=task?task+(E.from?(E.src==='yours'?' Your model from the last step is here.':' The model from the last step is set out for you.'):''):'Build every atom (including H), every bond and every lone pair, then tap Check Answer.'+(E.x.note?' '+E.x.note:'');
+ $('prompt').textContent=task?task+(E.from?(E.src==='yours'?' Your model from the last step is here'+(T&&T.with?', with the other models beside it.':'.'):' The model from the last step is set out for you'+(T&&T.with?', with the other models beside it.':'.')):''):'Build every atom (including H), every bond and every lone pair, then tap Check Answer.'+(E.x.note?' '+E.x.note:'');
  let tries=0;$('reveal').hidden=true;
  const _draw=draw;draw=function(){_draw();try{sessionStorage.setItem(key,JSON.stringify({atoms,bonds}))}catch(e){}};
  const _lose=lose;lose=function(t){_lose(t);if(++tries>=3)$('reveal').hidden=false;};
@@ -1324,9 +1341,9 @@ html.embed #formula,html.embed #questionTitle{overflow-wrap:anywhere;min-width:0
  if(!window.Kit3D)return;
  const KV={on:false,kb:null,kit:null,key:null};window.__kit=KV;
  const kitOK=()=>!!q&&q.organic&&builderModes.includes(mode)&&mode!=='resonance'&&stage!==0&&q.g.atoms.every(a=>Kit3D.EL[a.s]);
- function toKit(){const ix=new Map(atoms.map((a,i)=>[a.id,i]));return {a:atoms.map(a=>{const x={el:a.s,lp:a.lp||0,u:a.u||0,id:a.id};if(a.q)x.q=a.q;if(Array.isArray(a.kp))x.p=a.kp.slice();return x;}),b:bonds.filter(b=>ix.has(b.a)&&ix.has(b.b)).map(b=>({i:ix.get(b.a),j:ix.get(b.b),o:b.order}))};}
+ function toKit(){const ix=new Map(atoms.map((a,i)=>[a.id,i]));return {a:atoms.map(a=>{const x={el:a.s,lp:a.lp||0,u:a.u||0,id:a.id};if(a.q)x.q=a.q;if(a.mk)x.mk=1;if(Array.isArray(a.kp))x.p=a.kp.slice();return x;}),b:bonds.filter(b=>ix.has(b.a)&&ix.has(b.b)).map(b=>({i:ix.get(b.a),j:ix.get(b.b),o:b.order}))};}
  function fromKit(g){const prev=new Map(atoms.map(a=>[a.id,a])),used=new Set();
-  const na=g.a.map(x=>{let id=x.id;if(id==null||used.has(id))id=++counter;used.add(id);x.id=id;const o=prev.get(id)||{},a={id,s:x.el,lp:x.lp||0,u:x.u||0,x:o.x??400,y:o.y??215};if(x.q)a.q=x.q;if(x.p)a.kp=x.p.map(v=>+v.toFixed(3));return a;});
+  const na=g.a.map(x=>{let id=x.id;if(id==null||used.has(id))id=++counter;used.add(id);x.id=id;const o=prev.get(id)||{},a={id,s:x.el,lp:x.lp||0,u:x.u||0,x:o.x??400,y:o.y??215};if(x.q)a.q=x.q;if(x.mk)a.mk=1;if(x.p)a.kp=x.p.map(v=>+v.toFixed(3));return a;});
   const nb=g.b.map(b=>({a:na[b.i].id,b:na[b.j].id,order:b.o})),st=Kit3D.stereo(g,g.a.map(x=>x.p)).map(([x,A,B,y,r])=>[na[x].id,na[A].id,na[B].id,na[y].id,r]);
   let L=null;try{L=organicLayout({atoms:copy(na),bonds:copy(nb),stereo:st},true);}catch(e){L=null;}
   if(L&&L.atoms&&L.atoms.every(l=>Number.isFinite(l.x)&&Number.isFinite(l.y)))L.atoms.forEach(l=>{const a=na.find(z=>z.id===l.id);if(a){a.x=Math.max(65,Math.min(735,l.x));a.y=Math.max(65,Math.min(365,l.y));}});
@@ -1352,10 +1369,24 @@ html.embed #formula,html.embed #questionTitle{overflow-wrap:anywhere;min-width:0
  const _rb=renderBuilder;renderBuilder=function(){const r=_rb.apply(this,arguments);inject();return r;};
  /* right model, no lone pairs or charge marks yet: switch to Draw it (not counted as a try) */
  const bare=g=>({atoms:g.atoms.map(a=>({...a,lp:0,u:0})),bonds:g.bonds});
- const _check=check;check=function(){if(KV.on&&KV.kb&&kitOK()&&!(typeof trendActive==='function'&&trendActive())&&!validGraph(currentGraph())){const g=bare(currentGraph());
+ /* look task (Exp 5 A.6, 2026-12-03): the model must still be the starting one; the marked balls must be the atoms bonded to the C of C=O.
+    An unchanged-but-unmarked model or a changed model is a prompt, not a try; a wrong set of marks is a try (Show Answer after 3). */
+ const LOOK=typeof EMBED!=='undefined'&&EMBED&&EMBED.look;
+ const lookKey=g=>{const c=g.atoms.find(a=>a.s==='C'&&g.bonds.some(b=>b.order===2&&(b.a===a.id||b.b===a.id)&&g.atoms.find(o=>o.id===(b.a===a.id?b.b:b.a)).s==='O'));return c?{c:c.id,nb:neighbors(g,c.id).map(b=>b.a===c.id?b.b:b.a)}:null;};
+ function lookCheck(){const g=currentGraph();if(!matchGraph(g,q.g,null,true)){message('Your model has changed. Use ↶ Undo to put your propanone model back together (the bonds and balls it started with), then mark the atoms.');return;}
+  const k=lookKey(g),m=g.atoms.filter(a=>a.mk).map(a=>a.id);if(!m.length){message('Tap 🔍 Mark, then tap each ball bonded to the carbonyl carbon (the C of the C=O). Then tap Check Answer.');return;}
+  if(m.includes(k.c)){lose('You marked the carbonyl carbon itself. Mark the atoms bonded to it.');return;}
+  if(m.some(id=>!k.nb.includes(id))){lose('At least one marked ball is not bonded to the carbonyl carbon. Follow the connectors out from the C of the C=O: one step only.');return;}
+  if(m.length<k.nb.length){lose('The carbonyl carbon is bonded to more atoms than you marked. Look at every ball joined to it.');return;}
+  win('Marked: every atom bonded to the carbonyl carbon. Use what your model shows to explain A.6 on the lab page.');}
+ const _check=check;check=function(){if(LOOK&&kitOK())return lookCheck();if(KV.on&&KV.kb&&kitOK()&&!(typeof trendActive==='function'&&trendActive())&&!validGraph(currentGraph())){const g=bare(currentGraph());
    if([q.g,...(q.alternatives||[])].some(t=>matchGraph(g,bare(t),null))){setView(false);message('Your model is right. Now draw it: add every lone pair'+(q.charged?' and mark each formal charge (± Charge)':'')+', then tap Check Answer.');return;}}
   return _check.apply(this,arguments);};$('check').onclick=check;
- const _rev=reveal;reveal=function(){const r=_rev.apply(this,arguments);if(KV.on)setView(false);return r;};$('reveal').onclick=reveal;
+ const _rev=reveal;reveal=function(){if(LOOK&&kitOK()){markAssisted();const g=currentGraph(),k=lookKey(q.g),map=matchGraph(g,q.g,null,true);
+   if(!map){atoms=organicLayout(q.g,true).atoms;bonds=copy(q.g.bonds);}const M=map||Object.fromEntries(q.g.atoms.map(a=>[a.id,a.id]));
+   atoms.forEach(a=>delete a.mk);k.nb.forEach(t=>{const a=atoms.find(x=>x.id===M[t]);if(a)a.mk=1;});draw();if(KV.kb)KV.kb.load(toKit());
+   message('Answer shown: the marked balls are the atoms bonded to the carbonyl carbon. Tap Check Answer. Your lab report will say you used Show Answer.');return;}
+  const r=_rev.apply(this,arguments);if(KV.on)setView(false);return r;};$('reveal').onclick=reveal;
  if($('workspace')&&builderModes.includes(mode))inject();
 })();
 </script>
