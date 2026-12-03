@@ -238,6 +238,9 @@ const DRV = `window.T={kb:()=>window.__kit.kb,S:()=>window.__kit.kb.state,
   for (const waters of [false, true]) {
     const r = await change('?embed=1&mol=nucleotide&from=ribose', 'nucleotide' + (waters ? '' : '-no-water'), async fr => { await fr.evaluate(NUC);
       const o = {}; o.p = await fr.evaluate(() => ({holes: Kit3D.holesOf('P'), color: Kit3D.EL.P.color, ball: getComputedStyle(document.querySelector('.k3-tray [data-add="P"] .k3-ball') || document.body).backgroundImage}));
+      /* the expanded-octet note for P (Dr. Dan 2026-12-03): under the tray, as the P button's tooltip, in the A.2 step, and when the P ball is picked */
+      o.note = await fr.evaluate(() => { const nt = document.querySelector('.k3-note'), pb = document.querySelector('.k3-tray [data-add="P"]'); T.atom(N.P()); const pick = T.msg(); T.atom(N.P());
+        return {tray: nt ? nt.textContent : '', title: pb ? pb.title : '', prompt: document.getElementById('prompt').textContent, pick}; });
       o.err = await fr.evaluate(waters => { try {
         N.rmOH(N.c2()); T.tool('build'); T.atom(N.c2()); T.add('H'); T.atom(N.c2());                     /* back to deoxyribose */
         T.tool('rm'); T.atom(N.hOn(N.oOn(N.c5())));                                                       /* the H of the C5′ –OH */
@@ -247,7 +250,17 @@ const DRV = `window.T={kb:()=>window.__kit.kb,S:()=>window.__kit.kb.state,
         const id1 = N.g().a[N.c1()].id, at = id => N.g().a.findIndex(x => x.id === id); N.rmOH(at(id1)); T.tool('rm'); T.atom(N.hOn(N.N())); T.tool('build'); T.atom(N.N()); T.atom(at(id1)); /* N–C1′ */
         if (waters){ N.water(); N.water(); } return ''; } catch (e) { return e.message; } }, waters);
       o.counts = await fr.evaluate(() => JSON.stringify(Kit3D.counts(N.g())));
-      await fr.evaluate(LP); await fr.click('#check'); o.fb = await fr.evaluate(() => T.fb()); o.wide = await fr.evaluate(() => document.documentElement.scrollWidth); return o; });
+      await fr.evaluate(LP); await fr.click('#check'); o.fb = await fr.evaluate(() => T.fb()); o.wide = await fr.evaluate(() => document.documentElement.scrollWidth);
+      /* a 5-bond P is not marked wrong: its audit row reads 5 of 5 (expanded octet), every atom meets its trend, and no P bond-count message */
+      o.audit = await fr.evaluate(() => { const g = currentGraph(), P = g.atoms.find(a => a.s === 'P'); renderOrganicBondAudit(g);
+        return {bonds: bondOrder(g, P.id), usual: usualBonds(P).b, row: [...document.querySelectorAll('#audit tr')].map(tr => tr.textContent).find(t => /^P #/.test(t)) || '', budget: document.getElementById('budget').textContent, diag: diagnoseOrganicBonds()}; });
+      /* the same model with P–O in place of P=O (4 bonds on P): the bond-count message names 5 for P and gives the note */
+      o.four = await fr.evaluate(() => { const g = currentGraph(), P = g.atoms.find(a => a.s === 'P'), d = bonds.find(x => (x.a === P.id || x.b === P.id) && x.order === 2); d.order = 1; const r = diagnoseOrganicBonds(); d.order = 2; return r; });
+      return o; });
+    const OCT = /Phosphorus has 5 holes in this kit: in phosphate it makes 5 bonds \(P=O plus three P–O\), so it goes past the octet rule\. Elements in period 3 and below can do this\./;
+    ok(OCT.test(r.note.tray) && OCT.test(r.note.title) && OCT.test(r.note.prompt) && OCT.test(r.note.pick), 'P note: missing from the tray, tooltip, A.2 step or pick message: ' + JSON.stringify([OCT.test(r.note.tray), OCT.test(r.note.title), OCT.test(r.note.prompt), r.note.pick]));
+    if (waters) ok(r.audit.bonds === 5 && r.audit.usual === 5 && /5 \(expanded octet\)/.test(r.audit.row) && /P 5 \(past the octet\)/.test(r.audit.budget) && OCT.test(r.audit.budget) && !/^P #/.test(r.audit.diag), 'P with 5 bonds was flagged: ' + JSON.stringify(r.audit));
+    if (waters) ok(/^P #\d+ currently has a total bond order of 4, but its usual neutral pattern is 5/.test(r.four) && OCT.test(r.four), 'P with 4 bonds: no expanded-octet message: ' + r.four);
     ok(/form a nucleotide/.test(r.start.prompt) && /other models beside it/.test(r.start.prompt) && r.start.atoms === 32, 'nucleotide: wrong start ' + JSON.stringify(r.start));
     ok(r.p.holes === 5 && r.p.color === 'purple' && /154, 85, 216/.test(r.p.ball), 'the P ball is not a purple 5-hole ball: ' + JSON.stringify(r.p));
     ok(!r.err, 'nucleotide: a kit step failed: ' + r.err + ' ' + r.counts);

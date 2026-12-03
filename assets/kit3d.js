@@ -6,7 +6,9 @@
    The organic kit (CHEM 3B labs): black C 4 holes, white H 1, red O 2, blue N 4 (the 4th hole holds the lone pair, or the H⁺ of an
    ammonium ion), yellow S 2, green Cl, orange Br, purple I 1, and (2026-12-03, CHEM 3B Exp 15) phosphorus: purple, as the CHEM 3B
    manual's kit table (Exp 1 Table 3) colors it, a lighter violet than iodine, with 5 holes so a phosphate (one P=O on 2 long
-   connectors plus three P–O) fits, as on the 5-hole phosphorus of organic kits. Short rigid connectors make single bonds; a double
+   connectors plus three P–O) fits, as on the 5-hole phosphorus of organic kits. Dr. Dan (2026-12-03): "it needs to be 5 for phosphodiester
+   linkages... maybe make a note that it can violate the octet rule": EL.P.note (expanded octet) shows under the tray when the kit has a P ball,
+   as the P button's tooltip, and when a P ball is picked. Short rigid connectors make single bonds; a double
    bond takes 2 long flexible connectors and a triple bond 3.
 
    ============================================== API ==============================================
@@ -57,7 +59,8 @@ const EL = {
   Cl: {name: 'Chlorine', color: 'green', c: '#46ad4f', tx: '#0b1f10', holes: 1, lp: 3, r: .50, cov: .99},
   Br: {name: 'Bromine', color: 'orange', c: '#ef8d2c', tx: '#2a1600', holes: 1, lp: 3, r: .54, cov: 1.14},
   I: {name: 'Iodine', color: 'purple', c: '#7d47b8', tx: '#ffffff', holes: 1, lp: 3, r: .58, cov: 1.33},
-  P: {name: 'Phosphorus', color: 'purple', c: '#9a55d8', tx: '#ffffff', holes: 5, lp: 0, r: .52, cov: 1.07}};
+  P: {name: 'Phosphorus', color: 'purple', c: '#9a55d8', tx: '#ffffff', holes: 5, lp: 0, r: .52, cov: 1.07,
+    note: 'Phosphorus has 5 holes in this kit: in phosphate it makes 5 bonds (P=O plus three P–O), so it goes past the octet rule. Elements in period 3 and below can do this.'}};
 /* other elements (VSEPR viewers only): CPK-like colors, gray when unknown */
 const MORE = {B: '#f2a7a0', Be: '#8fd68a', Si: '#c9b48f', Xe: '#3fb4c8', Kr: '#5cc8d8', Ar: '#80d1e3', Ne: '#b3e3f5', He: '#d9ffff',
   Se: '#d79a33', Te: '#b5793a', As: '#b07fd0', Sb: '#9e7bc2', Ge: '#8fa3a8', Sn: '#8a9aa0', Al: '#b9a3a3', Ga: '#c29898', Li: '#c58af0',
@@ -340,6 +343,7 @@ const CSS = `.k3{font:inherit;color:#14232f;position:relative;min-width:0}
 .k3-tray button.k3b{flex:0 0 auto;padding:3px 9px 3px 4px}
 .k3-tray button.k3b.out{border-style:dashed;background:#f1f5f9}
 .k3-tray small{font-weight:600;color:#475569;font-size:12px}
+.k3-note{margin:2px 0 4px;font-size:13px;line-height:1.35;color:#4c1d95;background:#f5f0ff;border:1px solid #d8c7f5;border-radius:8px;padding:4px 8px}
 .k3-ball{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;font-weight:800;border:1px solid #64748b;flex:none}
 .k3-tools{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.k3-tools button.k3b{flex:1 1 auto;padding:4px 6px;font-size:13.5px}
 .k3-stat{font-size:13px;color:#334155;margin:6px 0 0}
@@ -399,7 +403,8 @@ function builder(host, o = {}){ injectCSS(); const kit = o.kit || KITS.organic, 
   const lab = i => { const x = S.g.a[i], E = elOf(x.el), n = Math.max(0, holesLeft(S.g, i, kit)); return `${name(S.g, i)}, ${E.color} ball, ${bsum(S.g, i)} of ${plural(holesOf(x.el, kit), 'hole')} filled${n ? '' : ''}${x.q ? `, charge mark ${x.q > 0 ? '+' : '−'}` : ''}${S.sel === i ? ', picked' : ''}${S.moveFrom === i ? ', moving' : ''}${x.mk ? ', marked' : ''}`; };
   function html(){ const g = S.g, c = counts(g), cn = conn(g), els = Object.keys(kit.supply || {}).filter(e => kit.supply[e] > 0);
     const tray = `<div class="k3-tray" role="group" aria-label="Model kit balls">${els.map(e => { const left = kit.supply[e] - (c[e] || 0), E = elOf(e);
-      return `<button type="button" class="k3b ${left > 0 ? '' : 'out'}" data-add="${e}"><span class="k3-ball" style="${ballCSS(e)}" aria-hidden="true">${e}</span><span><span class="sr">Add a ${E.color} ${E.name.toLowerCase()} ball, ${plural(holesOf(e, kit), 'hole')}: </span><small>${left} left</small></span></button>`; }).join('')}</div>`;
+      return `<button type="button" class="k3b ${left > 0 ? '' : 'out'}" data-add="${e}"${E.note ? ` title="${esc(E.note)}"` : ''}><span class="k3-ball" style="${ballCSS(e)}" aria-hidden="true">${e}</span><span><span class="sr">Add a ${E.color} ${E.name.toLowerCase()} ball, ${plural(holesOf(e, kit), 'hole')}: </span><small>${left} left</small></span></button>`; }).join('')}</div>`
+      + els.filter(e => elOf(e).note).map(e => `<p class="k3-note"><b>${e}:</b> ${esc(elOf(e).note)}</p>`).join('');
     const tl = `<div class="k3-tools" role="group" aria-label="Kit tools">${tools.map(t => `<button type="button" class="k3b" data-tool="${t}" aria-pressed="${S.tool === t}"><span aria-hidden="true">${TOOLS[t][0]}</span> ${TOOLS[t][1]}</button>`).join('')}<button type="button" class="k3b" data-undo="1" ${S.hist.length ? '' : 'disabled'} aria-label="Undo">↶</button></div>`;
     const holes = g.a.reduce((s, _, i) => s + Math.max(0, holesLeft(g, i, kit)), 0);
     const stat = `<p class="k3-stat">Open holes: <b>${holes}</b> · Short connectors left: ${(kit.short == null ? 99 : kit.short) - cn.short} · Long flexible: ${(kit.long == null ? 99 : kit.long) - cn.long}</p>`;
@@ -442,7 +447,7 @@ function builder(host, o = {}){ injectCSS(); const kit = o.kit || KITS.organic, 
       if (S.tool === 'moveH'){ if (S.moveFrom == null){ if (g.a[i].el !== 'H'){ S.msg = 'First tap the H that moves.'; S.warn = true; return render(f); } S.moveFrom = i; S.msg = `${name(g, i)} picked. Now tap the atom it moves to.`; S.warn = false; return render(f); }
         if (S.moveFrom === i){ S.moveFrom = null; S.msg = 'Let go of the H.'; S.warn = false; return render(f); }
         const from = S.moveFrom; S.moveFrom = null; return apply(op.moveH(g, from, i, kit, (S.geo.HD[i] || [])[frontHole(i) || 0]), {op: 'moveH'}); }
-      if (S.sel == null || S.sel >= g.a.length){ S.sel = i; S.hole = null; S.msg = holesLeft(g, i, kit) > 0 ? `${name(g, i)} picked: its open holes show. Tap a ball in the kit to add it, or tap another ball in the model to bond them.` : `${name(g, i)} picked. It has no open holes. Tap another ball in the model to bond them, or tap ${name(g, i)} again to let go.`; S.warn = false; return render(f); }
+      if (S.sel == null || S.sel >= g.a.length){ S.sel = i; S.hole = null; S.msg = holesLeft(g, i, kit) > 0 ? `${name(g, i)} picked: its open holes show. Tap a ball in the kit to add it, or tap another ball in the model to bond them.` : `${name(g, i)} picked. It has no open holes. Tap another ball in the model to bond them, or tap ${name(g, i)} again to let go.` + (elOf(g.a[i].el).note ? ' ' + elOf(g.a[i].el).note : ''); S.warn = false; return render(f); }
       if (S.sel === i){ S.sel = null; S.hole = null; S.msg = `Let go of ${name(g, i)}.`; S.warn = false; return render(f); }
       const a = S.sel; S.sel = null; S.hole = null; apply(op.bond(g, a, i, kit), {op: 'bond'}, f); });
     host.querySelectorAll('.k3-bh').forEach(b => b.onclick = () => { const bi = +b.dataset.b; S.sel = null; S.hole = null;
