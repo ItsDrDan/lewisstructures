@@ -17,7 +17,9 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   const b = await chromium.launch(); let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const open = async id => { const ctx = await b.newContext({viewport: {width: 375, height: 760}}), pg = await ctx.newPage(), errs = [];
     await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort()); pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto(`${base}/index.html?embed=1&mol=${id}`); await pg.waitForTimeout(600); return {ctx, pg, errs}; };
+    await pg.goto(`${base}/index.html?embed=1&mol=${id}`); await pg.waitForTimeout(600);
+    /* round D: the lab embed opens in the 🧊 Model kit view; these checks use the ✏️ Draw it tools */
+    if (await pg.$('[data-kv="draw"]')) await pg.click('[data-kv="draw"]'); return {ctx, pg, errs}; };
   const fb = pg => pg.evaluate(() => document.getElementById('feedback').textContent);
   /* side of the second CH3 relative to the first, across the C=C: +1 same side (cis), -1 opposite (trans), 0 in line */
   const REL = `(()=>{const g=currentGraph(),m=matchGraph(g,q.g,null),[s1,c1,c2,s2]=q.g.stereo[0],P=i=>g.atoms.find(a=>a.id===m[i]),A=P(c1),B=P(c2),dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy),sd=p=>(dx*(p.y-A.y)-dy*(p.x-A.x))/L,x=sd(P(s1)),y=sd(P(s2));return Math.abs(x)<12||Math.abs(y)<12?0:Math.sign(x*y);})()`;
