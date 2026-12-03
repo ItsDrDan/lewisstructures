@@ -30,5 +30,12 @@
     "guided practice"
   ],
   "version": "9",
-  "status": "working"
+  "status": "working",
+  "provides": [
+    {
+      "what": "Lewis builder with electrons, formal charge, VSEPR, polarity, line-angle builder, cis/trans check",
+      "where": "index.html",
+      "use": "Embeddable in a lab station through chem3blabs/shared/gameframe.js"
+    }
+  ]
 }
