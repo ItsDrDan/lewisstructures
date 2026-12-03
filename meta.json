@@ -35,7 +35,7 @@
     {
       "what": "Lewis builder with electrons, formal charge, VSEPR, polarity, line-angle builder, cis/trans check",
       "where": "index.html",
-      "use": "Embeddable in a lab station through chem3blabs/shared/gameframe.js"
+      "use": "Lab embed: ?embed=1&mol=<id>[&from=<previous id>] opens one lab-only molecule in the 🧊 Model kit / ✏️ Draw it view (kit3d.js kit colors and hole limits; change-your-model tools H→OH, move/add/take H⁺; 🔍 Mark tool) and posts {source:'drdan-game', game, id, done, assisted, charge} to the parent; use through chem3blabs/shared/gameframe.js"
     }
   ]
 }
