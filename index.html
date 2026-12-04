@@ -167,7 +167,7 @@ html body .mode .studio-icon.art,.studio-icon.art{background:none!important;widt
 </style><script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <!-- Canvas: grow the iframe to fit the game (no inner scrollbar). Idea: Rob Gilley -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
-<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/questionbank/whys.js" defer></script>
 <script src="assets/kit3d.js?v=2"></script><!-- model kit engine: kit view, change-your-model, VSEPR shape viewers -->
 <script>
@@ -1217,15 +1217,14 @@ function startEmbed(){const E=EMBED,key='lewis-embed-'+E.id+(E.from?'~'+E.from:'
  const _win=win;win=function(t){_win(t);const d=$('feedback').querySelector('.result-details');if(d)d.textContent=t+(assistance?'\nShown answer: the lab marks this model (shown).':'')+'\nModel done. Go back to the lab page for the next step.';try{sessionStorage.setItem('lewis-done-'+E.id,JSON.stringify({atoms,bonds}))}catch(e){}post({done:true,assisted:!!assistance,charge:atoms.reduce((n,a)=>n+(a.q||0),0),...(E.from?{from:E.from}:{})});};
  const size=()=>post({height:Math.ceil(document.querySelector('.app').getBoundingClientRect().height)+4});if(window.ResizeObserver)new ResizeObserver(size).observe(document.body);size();post({ready:true});}
 if(EMBED)startEmbed();else{renderModes();nextQuestion();if(deepMode)$('practice').scrollIntoView({block:'start',behavior:'auto'});}
-/* first-time tour (games/brand/tour.v1.js): once per device for a new student (no XP or problems in any course); never over a ?mode= deep link or in a lab embed; 🧭 Tour replays it */
+/* first-time tour (games/brand/tour.v2.js): once per device for a new student (no XP or problems in any course); never over a ?mode= deep link or in a lab embed; 🧭 Tour replays it */
 if(window.ddTour&&!EMBED)ddTour.init({id:'lewisstructures',button:'#tourSlot',isNew:()=>!Object.values(studyProgress).some(p=>p&&(p.xp||p.completed||p.guided)),auto:()=>!requestedMode,steps:()=>[
  ['.hero .courses','Pick your class first: <b>CHEM 3A</b>, <b>CHEM 1A</b> or <b>CHEM 3B</b>. It sets which skills and molecules you get.'],
  ['#modePicker','Pick a skill to practice, like <b>Lewis Builder</b> or <b>VSEPR Shapes</b>.'],
  ['#practice','Your problem is here. Count the electrons, place the atoms, then add bonds and lone pairs.'],
- ['#practice .actions','The blue <b>Check</b> button checks each step. <b>💡 Help</b> gives a hint. <b>Show Answer</b> shows it, but the problem counts as assisted.'],
- ['.topbar','Your correct answers and streak. <b>New Question ↻</b> gives you a different molecule.'],
+ ['#practice .actions','The blue <b>Check</b> button checks each step. <b>💡 Help</b> gives a hint. <b>Show Answer</b> counts as assisted.'],
  ['aside.ref','<b>References & Hints</b>: the Lewis structure recipe, VSEPR shapes, your yellow sheet, and a model kit.'],
- ['#studyProgressDetails','🌟 <b>Your Chemistry Journey</b>: your XP, level, and achievements.']
+ ['#studyProgressDetails','<b>🌟 Your Chemistry Journey</b>: your XP, level, and achievements. Saved on this device.']
 ].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length;})});
 </script>
 <style id="embedStyles">
