@@ -16,6 +16,7 @@
              el 'C' 'H' ...; lp lone pairs (Lewis drawing, not kit pieces); q formal-charge mark; id the host page's atom id
              (kept through every op); p = [x, y, z] model position, kept between layouts; b: atom indexes i, j and bond order o 1|2|3.
    Kit3D.EL[el]          {name, color (word), c (hex), tx (label color), holes, lp (hidden lone-pair domains), r, cov}
+                         EL.R is a pink one-hole 'R group' ball for a generic side chain (2026-12-03).
    Kit3D.KITS            organic (CHEM 3B) and vsepr3a (CHEM 3A Exp 6a: N has 3 holes): {name, supply: {el: n}, short, long, holes?, lp?}
    Kit3D.kitFor(g, base) copy of kit base (default organic), grown so graph g fits (never a smaller supply than base)
    Kit3D.cp(g) · nbrs(g, i) → [{k, o}] · bsum(g, i) · holesLeft(g, i, kit) · conn(g) → {short, long} · counts(g) · name(g, i) → 'C2'
@@ -60,7 +61,9 @@ const EL = {
   Br: {name: 'Bromine', color: 'orange', c: '#ef8d2c', tx: '#2a1600', holes: 1, lp: 3, r: .54, cov: 1.14},
   I: {name: 'Iodine', color: 'purple', c: '#7d47b8', tx: '#ffffff', holes: 1, lp: 3, r: .58, cov: 1.33},
   P: {name: 'Phosphorus', color: 'purple', c: '#9a55d8', tx: '#ffffff', holes: 5, lp: 0, r: .52, cov: 1.07,
-    note: 'Phosphorus has 5 holes in this kit: in phosphate it makes 5 bonds (P=O plus three P–O), so it goes past the octet rule. Elements in period 3 and below can do this.'}};
+    note: 'Phosphorus has 5 holes in this kit: in phosphate it makes 5 bonds (P=O plus three P–O), so it goes past the octet rule. Elements in period 3 and below can do this.'},
+  /* R (2026-12-03): a generic side chain or carbon group, one hole, drawn as a pink ball labeled R (no real element uses pink here) */
+  R: {name: 'R group', color: 'pink', c: '#d63d8f', tx: '#ffffff', holes: 1, lp: 0, r: .46, cov: .77}};
 /* other elements (VSEPR viewers only): CPK-like colors, gray when unknown */
 const MORE = {B: '#f2a7a0', Be: '#8fd68a', Si: '#c9b48f', Xe: '#3fb4c8', Kr: '#5cc8d8', Ar: '#80d1e3', Ne: '#b3e3f5', He: '#d9ffff',
   Se: '#d79a33', Te: '#b5793a', As: '#b07fd0', Sb: '#9e7bc2', Ge: '#8fa3a8', Sn: '#8a9aa0', Al: '#b9a3a3', Ga: '#c29898', Li: '#c58af0',
