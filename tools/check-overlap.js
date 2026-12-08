@@ -36,8 +36,11 @@ const CASES = [['3A Lewis', '', false], ['3B Expanded', '?course=3B', false], ['
       return out; });
     bad.forEach(m => fail(tag, m));
     /* the floating button itself stays fully on screen and clear of the bar in normal play */
-    if (!embed) { const o = await pg.evaluate(() => { const f = document.querySelector('.ddfb-float').getBoundingClientRect(), a = document.querySelector('#practice .actions').getBoundingClientRect();
+    /* feedback.js moves the pill 120 ms after a scroll; on a busy machine (all checks running at once) that can land
+       after a single look, so keep looking for up to 3 s and judge the last look */
+    if (!embed) { let o; for (let t = 0; t < 15; t++) { o = await pg.evaluate(() => { const f = document.querySelector('.ddfb-float').getBoundingClientRect(), a = document.querySelector('#practice .actions').getBoundingClientRect();
       return {inView: f.top >= 0 && f.bottom <= innerHeight, overlap: !(f.bottom <= a.top || f.top >= a.bottom || f.right <= a.left || f.left >= a.right)}; });
+      if (o.inView && !o.overlap) break; await pg.waitForTimeout(200); }
       if (!o.inView) fail(tag, 'floating Feedback button off screen'); if (o.overlap) fail(tag, 'floating Feedback button overlaps the pinned Check Answer / Help bar'); }
     await ctx.close(); }
   await b.close(); srv.close(); console.log(n + ' overlap checks: ' + (fails ? fails + ' FAILED' : 'all passed')); process.exit(fails ? 1 : 0); })();
