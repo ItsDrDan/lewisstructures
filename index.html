@@ -171,6 +171,7 @@ html body .mode .studio-icon.art,.studio-icon.art{background:none!important;widt
 <script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/questionbank/whys.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/labbench.v1.js" defer></script><!-- shared lab practical benches (never edited; a change is a new version) -->
 <script src="assets/kit3d.js?v=3"></script><!-- model kit engine: kit view, change-your-model, VSEPR shape viewers -->
 <script>
 /* Per-choice "why" feedback from the shared question bank (itsdrdan.github.io/questionbank/whys.js).
@@ -1239,20 +1240,110 @@ function startEmbed(){const E=EMBED,key='lewis-embed-'+E.id+(E.from?'~'+E.from:'
  const _win=win;win=function(t){_win(t);const d=$('feedback').querySelector('.result-details');if(d)d.textContent=t+(assistance?'\nShown answer: the lab marks this model (shown).':'')+'\nModel done. Go back to the lab page for the next step.';try{sessionStorage.setItem('lewis-done-'+E.id,JSON.stringify({atoms,bonds}))}catch(e){}post({done:true,assisted:!!assistance,charge:atoms.reduce((n,a)=>n+(a.q||0),0),...(E.from?{from:E.from}:{})});};
  const size=()=>post({height:Math.ceil(document.querySelector('.app').getBoundingClientRect().height)+4});if(window.ResizeObserver)new ResizeObserver(size).observe(document.body);size();post({ready:true});}
 if(EMBED)startEmbed();else{renderModes();nextQuestion();if(deepMode)$('practice').scrollIntoView({block:'start',behavior:'auto'});}
+/* ===== 🧪 Lab Bench: Build a Model (2026-12-09). The CHEM 3A lab practical's Exp 6a Molecular Modeling station, shown through
+   games/brand/labbench.v1.js (the bench itself lives once in ItsDrDan/labpractical, BENCH_MODEL), plus 8 written questions from the
+   practical's K6a generators (same molecules, kit colors and wrong-answer notes). CHEM 3A and 1A only (3B has its own organic labs).
+   How it differs from the other model-kit pieces here: 🧊 Model kit (in the builder) is this game's kit view of the current question;
+   "Explore the molecular model kit" (References) is ungraded free building; the Lab Bench is the exact practical station
+   (fixed skeleton, tap bonds and atoms, then groups, shape and angle, Beginner/Intermediate). ?mode=model opens it. ===== */
+const LAB6A_NAME='Lab Bench: Build a Model';
+/* written questions from labpractical K6a (valence, geomFormula, angle, kitColor, kit, egGeom, connectors). opts: [text, why-not] (answer has no why-not) */
+const LAB6A_QS=[
+ {id:'valence-pcl3',tag:'Valence electrons',prompt:'How many <b>total valence electrons</b> are in <b>PCl<sub>3</sub></b>?',answer:'26',
+  opts:[['26'],['24','P is in group 15, so it has 5 valence electrons, not 3: 5 + 3 × 7 = 26.'],['32','32 is 4 × 8, an octet for each atom. Count valence electrons from the group numbers: P 5 + Cl 7 × 3 = 26.'],['8','8 is the octet around one atom. The total adds every atom: 5 + 7 + 7 + 7 = 26.']],
+  hint:'Add the group valence electrons of every atom (H = 1, C/Si = 4, N/P = 5, O/S = 6, F/Cl = 7).',sol:'P 5 + Cl 7 + Cl 7 + Cl 7 = <b>26</b> valence electrons.'},
+ {id:'shape-nf3',tag:'Shape from a formula',prompt:'Draw the Lewis structure of <b>NF<sub>3</sub></b> (central atom: N). What is its <b>molecular geometry</b>?',answer:'Trigonal pyramidal',
+  opts:[['Linear','Linear has 2 electron groups and no lone pairs. N in NF₃ has 3 bonded atoms + 1 lone pair.'],['Bent','Bent has only 2 bonded atoms. NF₃ has 3 F atoms on N.'],['Trigonal planar','Trigonal planar is 3 bonded atoms and no lone pairs. N keeps 1 lone pair, which pushes the F atoms down into a pyramid.'],['Trigonal pyramidal'],['Tetrahedral','Tetrahedral is the electron group geometry (4 groups). The molecular geometry names only the atoms: 3 F + 1 lone pair = trigonal pyramidal.']],
+  hint:'Start with 26 valence electrons. Fill octets, then make double bonds if the central atom is short.',sol:'26 e⁻ → N has 3 bonded atoms and <b>1</b> lone pair → <b>trigonal pyramidal</b>.'},
+ {id:'angle-of2',tag:'Bond angle',prompt:'What bond angle does VSEPR predict around the central atom in a model of <b>OF<sub>2</sub></b>?',answer:'about 104.5°',
+  opts:[['180°','180° is linear (2 groups, no lone pairs). O in OF₂ has 2 bonds + 2 lone pairs.'],['120°','120° is trigonal planar (3 groups). O in OF₂ has 4 electron groups.'],['109.5°','109.5° is a perfect tetrahedron with no lone pairs. OF₂’s 2 lone pairs squeeze the angle smaller.'],['about 107°','About 107° is for 1 lone pair (trigonal pyramidal, like NH₃). OF₂ has 2 lone pairs, so the angle is smaller still.'],['about 104.5°']],
+  hint:'Linear 180°, trigonal planar 120°, tetrahedral 109.5°. Lone pairs squeeze the angle smaller.',sol:'Bent (2 bonded atoms + 2 lone pairs) → <b>about 104.5°</b>.'},
+ {id:'kitcolor-n',tag:'Model kit colors',prompt:'In the molecular model kit, what color ball stands for <b>nitrogen (N)</b>?',answer:'Blue',
+  opts:[['White','White balls are hydrogen (H).'],['Black','Black balls are carbon (C).'],['Red','Red balls are oxygen (O).'],['Green','Green balls are chlorine (Cl).'],['Blue'],['Orange','Orange balls are bromine (Br).'],['Purple','Purple balls are iodine (I).']],
+  hint:'Kit color key: white H, black C, red O, blue N, green Cl, orange Br, purple I.',sol:'Nitrogen (N) is <b>blue</b>.'},
+ {id:'kit-ch2o',tag:'Model kit → formula',prompt:'Your instructor hands you a model: one <b>black</b> ball in the middle, bonded to 1 <b>red</b> ball and 2 <b>white</b> balls (with a double bond to O: long flexible connectors). Every hole is filled. What is the <b>chemical formula</b>?',answer:'CH₂O',
+  opts:[['CH₂O'],['H₂O','The black ball in the middle is carbon (C), so the formula needs a C.'],['CH₂N','Red is oxygen (O). Blue would be nitrogen (N).'],['CCl₂O','White is hydrogen (H). Green would be chlorine (Cl).']],
+  hint:'Use the kit’s color key: white H, black C, red O, green Cl, blue N, orange Br, purple I.',sol:'Black C + 2 white H + red O → <b>CH₂O</b>.'},
+ {id:'eg-nh2cl',tag:'Electron groups',prompt:'For <b>NH<sub>2</sub>Cl</b> (central atom N), what is the <b>electron group geometry</b> around the central atom?',answer:'Tetrahedral',
+  opts:[['Linear','Linear means 2 electron groups. NH₂Cl has 4 around N: 3 bonded atoms + 1 lone pair.'],['Trigonal planar','Trigonal planar means 3 electron groups. NH₂Cl has 4 around N: 3 bonded atoms + 1 lone pair.'],['Tetrahedral']],
+  hint:'Each bonded atom is one group (a double or triple bond still counts once), and each lone pair is one group.',sol:'3 bonded atoms + 1 lone pair = <b>4</b> electron groups → <b>tetrahedral</b> electron group geometry (molecular geometry: trigonal pyramidal).'},
+ {id:'connector-double',tag:'Using the model kit',prompt:'In the model kit, what do you use to make a <b>double bond</b>?',answer:'Two long, flexible connectors',
+  opts:[['Two long, flexible connectors'],['One short, rigid connector','A short rigid connector is a single bond. A double bond needs two long flexible connectors.'],['Two short, rigid connectors','Short rigid connectors can’t bend to make two bonds between the same atoms. Use two long flexible ones.']],
+  hint:'Short rigid = single bond. Long flexible = double or triple.',sol:'A double bond uses <b>two long flexible connectors</b>; a triple bond uses three. Short rigid connectors are single bonds.'},
+ {id:'kit-done',tag:'Using the model kit',prompt:'How do you know your model is built correctly?',answer:'Every hole on every ball has a connector in it',
+  opts:[['Every hole on every ball has a connector in it'],['All the balls are the same color','Each color is a different element, so the colors won’t match. Check that every hole is filled.'],['The model lies flat on the table','Most molecules are 3-D (tetrahedral, pyramidal), so they won’t lie flat. Every hole filled = correct.']],
+  hint:'Look at every ball: are there any empty holes left?',sol:'The manual: the model is right when <b>every hole is filled</b>.'}
+];
+let labOn=false;
+function exitLab(){if(!labOn)return;labOn=false;document.body.classList.remove('lab-on');$('labCard').hidden=true;const b=document.querySelector('#modes [data-lab]');if(b){b.classList.remove('active');b.setAttribute('aria-pressed','false');}}
+(function(){
+ if(EMBED)return;
+ $('practice').insertAdjacentHTML('afterend','<section class="panel lab-card" id="labCard" hidden aria-label="'+LAB6A_NAME+'"><div class="lab-top"><h2>🧪 '+LAB6A_NAME+'</h2><span class="badge" id="labCount"></span></div>'+
+  '<p class="small">This is the same hands-on station you will see on the <b>CHEM 3A lab practical</b> (Exp 6a, Molecular Modeling). Count the valence electrons, tap bonds and atoms to build the Lewis structure, then name the electron groups, shape and bond angle.</p>'+
+  '<div id="labMount"></div><div class="lab-qs" id="labQs"></div></section>');
+ const card=$('labCard');let loaded=false,runs=0,qi=0,order=shuffle(LAB6A_QS.map((x,i)=>i)),qTries=0,qHint=0;try{runs=+(localStorage.getItem('lewis.labRuns')||0)}catch(e){}
+ const count=()=>{$('labCount').textContent=runs?runs+' finished':'New'};
+ const track=(topic,ok,item,pick)=>{try{window.ddTrack&&ddTrack({game:'lewisstructures',course:course,mode:LAB6A_NAME,topic:topic,correct:!!ok,item:item,pick:pick,key:0,ver:'out1'})}catch(e){}};
+ /* the written lab-practical questions: one at a time, the game's own choice cards, 💡 Hint, explanation and a why-not for each wrong choice */
+ function drawQ(){const x=LAB6A_QS[order[qi%order.length]];qTries=0;qHint=0;const opts=shuffle(x.opts.slice());
+  $('labQs').innerHTML='<h3>🧪 From the lab practical: written questions</h3><p class="small">Question '+(qi%order.length+1)+' of '+order.length+' · '+x.tag+'</p><p class="prompt">'+x.prompt+'</p>'+
+   '<div class="choice-grid" role="radiogroup" aria-label="Answer choices">'+opts.map(o=>'<label class="choice"><input type="radio" name="labChoice" value="'+escapeOrganic(o[0])+'"><span>'+o[0]+'</span></label>').join('')+'</div>'+
+   '<div id="labFeedback" class="feedback" role="status" aria-live="polite" tabindex="-1"></div><div class="dd-answer"><button type="button" class="dd-btn" id="labCheck">Check Answer</button><button type="button" class="dd-btn-soft dd-hint" id="labHint">💡 Hint</button><button type="button" class="dd-btn-quiet" id="labNext">Next lab question →</button></div>';
+  const fb=(t,c)=>{const f=$('labFeedback');f.className='feedback '+c;f.innerHTML=t;};
+  document.querySelectorAll('input[name="labChoice"]').forEach(r=>r.onchange=()=>document.querySelectorAll('#labQs .choice').forEach(l=>l.classList.toggle('sel',l.querySelector('input').checked)));
+  $('labHint').onclick=()=>{qHint++;fb('💡 '+x.hint,'info');};
+  $('labNext').onclick=()=>{qi++;drawQ();if(window.ddView)ddView.toQuestion($('labQs'));};
+  $('labCheck').onclick=()=>{const v=document.querySelector('input[name="labChoice"]:checked')?.value;if(v==null){fb('Choose an answer first, then press Check Answer.','info');return;}
+   const ok=v===x.answer;if(!qTries)track('Lab practical · '+x.tag,ok&&!qHint,'lab6a.'+x.id,ok&&!qHint?0:1);qTries++;
+   document.querySelectorAll('#labQs .choice').forEach(l=>{const c=l.querySelector('input').value;l.classList.toggle('right',ok&&c===x.answer);l.classList.toggle('wrong',!ok&&c===v);});
+   if(ok){fb('<b>Correct!</b> '+x.sol,'good');$('labCheck').hidden=true;$('labHint').hidden=true;$('labNext').className='dd-btn';}
+   else fb('<b>Not quite.</b> '+((x.opts.find(o=>o[0]===v)||[])[1]||'')+'<br>Try again, or press 💡 Hint.','bad');
+   if(window.ddView)ddView.reveal($('labFeedback'));};}
+ /* labbench.v1.js loads with defer: a ?mode=model deep link runs before it, so wait for the page load */
+ function mountBench(){if(loaded)return;if(window.ddBench){loaded=true;ddBench.mount($('labMount'),'model',{note:'',
+   onStep:(ok,step)=>track('Build a Model · '+step,ok,'bench.model.'+String(step).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),ok?0:1),
+   onDone:()=>{runs++;try{localStorage.setItem('lewis.labRuns',runs)}catch(e){}count();}});}
+  else if(document.readyState!=='complete')window.addEventListener('load',mountBench,{once:true});
+  else $('labMount').innerHTML='<p class="small">The lab bench could not load. <a href="https://itsdrdan.github.io/labpractical/?bench=model" target="_blank" rel="noopener">Open it in a new tab ↗</a></p>';}
+ function enterLab(){if(course==='3B')return;labOn=true;document.body.classList.add('lab-on');card.hidden=false;
+  document.querySelectorAll('#modes button').forEach(b=>{const me=b.hasAttribute('data-lab');b.classList.toggle('active',me);b.setAttribute('aria-pressed',String(me));});
+  $('modeSummary').innerHTML='<span>Skill: <b>'+LAB6A_NAME+'</b></span>';count();if(!$('labQs').innerHTML)drawQ();
+  mountBench();
+  if(isPhoneLayout())$('modePicker').open=false;if(window.ddView)ddView.toQuestion(card);}
+ window.enterLab=enterLab;
+ function addButton(){const m=$('modes');if(!m||course==='3B'||m.querySelector('[data-lab]'))return;
+  m.insertAdjacentHTML('beforeend','<button type="button" class="mode lab-mode'+(labOn?' active':'')+'" data-lab aria-pressed="'+labOn+'" title="The CHEM 3A lab practical station (Exp 6a)"><span class="studio-icon lab-ico" aria-hidden="true">🧪</span><b>Lab Bench: Build a Model</b><span>From the lab practical (Exp 6a)</span></button>');
+  m.querySelector('[data-lab]').onclick=enterLab;}
+ /* every skill button, course switch or "explore next" re-renders the modes: that leaves the lab and puts the practice question back */
+ const prev=renderModes;renderModes=function(){exitLab();prev();addButton();};addButton();
+ /* next to the free model kit in References */
+ $('openKit').insertAdjacentHTML('afterend','<p class="small lab-kit-link">Practicing for the <b>CHEM 3A lab practical</b>? The graded station is in <button type="button" class="dd-btn-quiet" id="openLabBench">🧪 Lab Bench: Build a Model</button></p>');
+ $('openLabBench').onclick=()=>{if(course==='3B')document.querySelector('[data-course="3A"]').click();enterLab();};
+ if(requestedMode==='model'&&course!=='3B')enterLab();
+})();
 /* first-time tour (games/brand/tour.v2.js): once per device for a new student (no XP or problems in any course); never over a ?mode= deep link or in a lab embed; 🧭 Tour replays it */
-if(window.ddTour&&!EMBED)ddTour.init({id:'lewisstructures',button:'#tourSlot',isNew:()=>!Object.values(studyProgress).some(p=>p&&(p.xp||p.completed||p.guided)),auto:()=>!requestedMode,steps:()=>[
+if(window.ddTour&&!EMBED)ddTour.init({id:'lewisstructures',button:'#tourSlot',isNew:()=>!Object.values(studyProgress).some(p=>p&&(p.xp||p.completed||p.guided)),auto:()=>!requestedMode,steps:()=>{if(isPhoneLayout()&&course!=='3B'&&!labOn)$('modePicker').open=true;/* on a phone the skill list is folded: open it so the Lab Bench step can point at its button */return [
  ['.hero .courses','Pick your class first: <b>CHEM 3A</b>, <b>CHEM 1A</b> or <b>CHEM 3B</b>. It sets which skills and molecules you get.'],
- ['#modePicker','Pick a skill to practice, like <b>Lewis Builder</b> or <b>VSEPR Shapes</b>. New here? Start with <b>Lewis Builder</b>.'],
+ ['#modePicker','Pick a skill to practice, like <b>Lewis Builder</b> or <b>VSEPR Shapes</b>. New here? Start with <b>Lewis Builder</b>.'+(course==='3B'?'':' The last button, <b>🧪 Lab Bench: Build a Model</b>, is a station from the lab practical.')],
+ ['#modes [data-lab]','<b>🧪 Lab Bench: Build a Model</b> is the same station you will see on the <b>CHEM 3A lab practical</b> (Exp 6a): count the electrons, tap bonds and atoms to build the Lewis structure, then see its 3D shape. Written lab-practical questions are under it. Any other skill button takes you back.'],
  ['#newQuestion','Want a different molecule? Tap <b>Skip ↻</b>. It costs nothing.'],
  ['#practice','Your problem is here. Count the electrons, place the atoms, then add bonds and lone pairs.'],
  ['#practice .actions','<b>Check Answer</b> checks each step. <b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> shows it, but counts as assisted. After a right answer, <b>Next question →</b> shows up under the explanation.'],
  ['#quickStart','<b>More tips</b> has the full how-to, any time you need it.'],
  ['aside.ref','<b>References & Hints</b>: the Lewis structure recipe, VSEPR shapes, your yellow sheet, and a model kit.'],
  ['#studyProgressDetails','<b>🌟 Your Chemistry Journey</b>: your XP, level, and achievements. Saved on this device.']
-].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length;})});
+].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length;})}});
 /* button standard (2026-12-08): one filled button at a time. While Next question → shows under the explanation, Check / Hint / Show answer hide; they come back with the next question. Not in the lab embed (no Next there). */
 (function(){const b=$('bottomNewQuestion'),a=document.querySelector('#practice .actions');if(!b||!a||(typeof EMBED!=='undefined'&&EMBED))return;const sync=()=>{a.hidden=!b.hidden};new MutationObserver(sync).observe(b,{attributes:true,attributeFilter:['hidden']});sync()})();
 </script>
+<style>/* 🧪 Lab Bench: Build a Model (Exp 6a) */
+body.lab-on #practice,body.lab-on .topbar{display:none!important}#labCard[hidden]{display:none!important}
+.modes .mode.lab-mode{background:#eef4fb;border-color:#9cc0e6}.modes .mode.lab-mode.active{border-color:#4762ac}
+.lab-ico{font-size:30px;line-height:38px;width:38px;height:38px;display:inline-flex!important;align-items:center;justify-content:center}
+.lab-card .lab-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.lab-card .lab-top h2{margin:0}
+.lab-qs{border-top:1px solid var(--line);margin-top:16px;padding-top:6px}.lab-qs h3{margin:10px 0 2px}.lab-qs .feedback:empty{display:none}.lab-qs .feedback{margin-top:10px;padding:12px 14px;border-radius:12px}
+.lab-kit-link .dd-btn-quiet{margin-top:6px}
+</style>
 <style id="embedStyles">
 /* ?embed=1 lab mode: only the question card */
 html.embed .hero,html.embed #quickStart,html.embed #modePicker,html.embed .topbar,html.embed aside.ref,html.embed #studyProgressDetails,html.embed .footer,html.embed #bottomNewQuestion,html.embed #organicControls,html.embed #guide{display:none!important}
