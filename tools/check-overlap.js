@@ -5,6 +5,8 @@
    3B Expanded) and in the lab embed (?embed=1&mol=cis-2-butene), with the real brand/embed.js + feedback.js served from
    github/games. For #check and #hint it probes a grid of points across each button: the top element there must be the button.
    In embed mode the floating button must not show at all.
+   Since games commit f9c2735 (2026-12-09) the floating Feedback pill is turned off site-wide, so it is no longer required:
+   when it is absent the Check Answer / Help probe still runs; if it ever comes back, it must stay on screen and clear of the bar.
    Needs Playwright: NODE_PATH=/path/to/node_modules node tools/check-overlap.js */
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), BRAND = path.join(ROOT, '..', 'games', 'brand');
@@ -24,7 +26,7 @@ const CASES = [['3A Lewis', '', false], ['3B Expanded', '?course=3B', false], ['
     if (!embed && qs) { /* 3B Expanded: pick the expanded builder */ await pg.evaluate(() => { const x = document.querySelector('[data-mode=expanded]'); if (x) x.click(); }); await pg.waitForTimeout(400); }
     const flt = await pg.evaluate(() => { const f = document.querySelector('.ddfb-float'); return f ? getComputedStyle(f).display !== 'none' && !f.classList.contains('gone') : false; });
     if (embed && flt) fail(tag, 'the floating Feedback button shows in the lab embed');
-    if (!embed && !await pg.$('.ddfb-float')) fail(tag, 'feedback.js did not add its floating button (test setup)');
+    const hasPill = !embed && !!await pg.$('.ddfb-float'); /* optional now: the pill is off site-wide (games f9c2735) */
     /* put the pinned bar at the bottom of the screen: scroll so the builder runs past the bottom edge */
     await pg.evaluate(() => { const c = document.getElementById('check'), p = document.getElementById('practice'); scrollTo(0, Math.max(0, p.getBoundingClientRect().top + scrollY + 40)); });
     await pg.waitForTimeout(400);
@@ -38,7 +40,7 @@ const CASES = [['3A Lewis', '', false], ['3B Expanded', '?course=3B', false], ['
     /* the floating button itself stays fully on screen and clear of the bar in normal play */
     /* feedback.js moves the pill 120 ms after a scroll; on a busy machine (all checks running at once) that can land
        after a single look, so keep looking for up to 3 s and judge the last look */
-    if (!embed) { let o; for (let t = 0; t < 15; t++) { o = await pg.evaluate(() => { const f = document.querySelector('.ddfb-float').getBoundingClientRect(), a = document.querySelector('#practice .actions').getBoundingClientRect();
+    if (hasPill) { let o; for (let t = 0; t < 15; t++) { o = await pg.evaluate(() => { const f = document.querySelector('.ddfb-float').getBoundingClientRect(), a = document.querySelector('#practice .actions').getBoundingClientRect();
       return {inView: f.top >= 0 && f.bottom <= innerHeight, overlap: !(f.bottom <= a.top || f.top >= a.bottom || f.right <= a.left || f.left >= a.right)}; });
       if (o.inView && !o.overlap) break; await pg.waitForTimeout(200); }
       if (!o.inView) fail(tag, 'floating Feedback button off screen'); if (o.overlap) fail(tag, 'floating Feedback button overlaps the pinned Check Answer / Help bar'); }
