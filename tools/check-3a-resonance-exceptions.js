@@ -76,9 +76,14 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
       if (placedE(x.g) !== T) bad(`${x.formula}: answer places ${placedE(x.g)} e⁻, total is ${T}`);
       q = x; stage = 1; resMap = null; atoms = arrange(x.g).atoms; bonds = JSON.parse(JSON.stringify(x.g.bonds)); renderQuestion();
       const sel = document.getElementById('exceptionChoice'), t = WL();
-      for (const v of ['Electron-deficient', 'Odd-electron radical', 'Expanded valence']) { sel.value = v; check(); const r = t.get(); n++;
-        const word = {'Electron-deficient': 'deficient octet', 'Odd-electron radical': 'radical', 'Expanded valence': 'expanded octet'}[want];
-        if (v === want ? r[0] !== 'win' || !r[1].includes(word) : r[0] !== 'lose' || !r[1].includes(word)) bad(`${x.formula}: pick ${v} gave ${r && r[0]}: ${r && r[1]}`); }
+      /* 2026-12-10: a blank or first wrong pick only says to count (no answer leak); the second wrong pick names the exception */
+      excMiss = 0; let wrongs = 0;
+      const word = {'Electron-deficient': 'deficient octet', 'Odd-electron radical': 'radical', 'Expanded valence': 'expanded octet'}[want];
+      sel.value = ''; check(); { const r = t.get(); n++; if (r[0] !== 'lose' || r[1].includes(word) || !/count the electrons/.test(r[1])) bad(`${x.formula}: blank pick gave ${r && r[0]}: ${r && r[1]}`); }
+      for (const v of ['Electron-deficient', 'Odd-electron radical', 'Expanded valence'].filter(v => v !== want).concat([want])) { sel.value = v; check(); const r = t.get(); n++;
+        if (v !== want) wrongs++;
+        const ok = v === want ? r[0] === 'win' && r[1].includes(word) : wrongs === 1 ? r[0] === 'lose' && !r[1].includes(word) && /count the electrons/.test(r[1]) : r[0] === 'lose' && r[1].includes(word);
+        if (!ok) bad(`${x.formula}: pick ${v} (wrong #${wrongs}) gave ${r && r[0]}: ${r && r[1]}`); }
       t.done();
       if (![...sel.options].some(o => /Deficient octet/.test(o.textContent))) bad('3A exception choices are not in class words'); }
     course = '3A'; mode = 'lewis';
