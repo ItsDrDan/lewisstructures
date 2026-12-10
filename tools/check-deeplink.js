@@ -19,7 +19,9 @@ const CASES=[
  ['?course=1A&mode=polarity',opens('1A','polarity','Polarity Lab','#moleculePolarity')],
  ['?course=3B&mode=geometry',opens('3B','geometry','VSEPR')],
  ['?course=3B&mode=polarity',opens('3B','polarity','Polarity Lab')],
- ['?mode=resonance',async p=>(await st(p)).mode==='lewis'?[]:['1A-only resonance opened in 3A']],
+ ['?mode=resonance',opens('3A','resonance','Resonance')],   /* 3A since batch 3 (2026-12-09) */
+ ['?mode=exceptions',opens('3A','exceptions','Octet Exceptions')],
+ ['?mode=large',async p=>(await st(p)).mode==='lewis'?[]:['1A-only Multiple Centers opened in 3A']],
  ['?course=1A&mode=resonance',opens('1A','resonance','Resonance')],
  ['?mode=nonsense',async p=>(await st(p)).mode==='lewis'?[]:['bad mode changed the start']],
  ['',async p=>{const out=[],s=await st(p);if(s.course!=='3A'||s.mode!=='lewis'||!s.badge.includes('Lewis Builder'))out.push('plain start changed: '+JSON.stringify(s));
