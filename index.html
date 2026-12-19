@@ -67,7 +67,7 @@ body{background:radial-gradient(ellipse at 10% 0%,#e1edf3 0,transparent 50%),#ed
 .hero{background:linear-gradient(120deg,#173a51,#24576b);border:1px solid #15394e;box-shadow:0 16px 38px #173a511c;color:#fff;border-radius:22px;padding:30px}
 .hero .eyebrow{color:#a4d7df;letter-spacing:.18em}.hero p{color:#dceaf0}.hero h1{letter-spacing:-.045em}.hero .logo{filter:drop-shadow(0 5px 8px #071e3133)}
 .courses button{background:#ffffffed;color:#29445a;border-color:#c5d8e2;box-shadow:none}.courses button.active{background:#d9f0e8;color:#174f44;border-color:#91cdb9;box-shadow:0 0 0 3px #ffffff18}
-.panel{border-radius:18px;border-color:#d7e1e9;box-shadow:0 6px 22px #17374d08}.directions{background:#ffffffa8;border-color:#d7e1e9}.mode{position:relative;min-height:116px;padding:18px;border-color:#c1d0dd!important;background:#fff!important;box-shadow:0 3px 10px #18384e08!important}.mode b{font-size:1rem;letter-spacing:-.015em}.mode span{color:#617489;font-size:.78rem;line-height:1.45}.mode.active{background:#eaf4f5!important;border-color:#377f88!important;box-shadow:inset 0 3px 0 #377f88,0 3px 10px #18384e0a!important}.mode:hover:not(:disabled){background:#f5fafc!important}
+.panel{border-radius:18px;border-color:#d7e1e9;box-shadow:0 6px 22px #17374d08}.directions{background:#ffffffa8;border-color:#d7e1e9}.mode{position:relative;min-height:116px;padding:18px;border-color:#c1d0dd!important;background:#fff!important;box-shadow:0 3px 10px #18384e08!important}.mode b{font-size:1rem;letter-spacing:-.015em}.mode span{color:#617489;font-size:.78rem;line-height:1.45}.mode span.dd-start,.mode span.dd-start:last-child{display:inline-block;color:#fff;font-weight:800;line-height:1.3}.mode.active{background:#eaf4f5!important;border-color:#377f88!important;box-shadow:inset 0 3px 0 #377f88,0 3px 10px #18384e0a!important}.mode:hover:not(:disabled){background:#f5fafc!important}
 .studio-icon{display:inline-flex!important;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:#e9f0f6;color:#326887!important;margin-bottom:5px}.studio-icon svg{width:24px;height:24px}.mode.active .studio-icon{background:#d3e9e8;color:#246b69!important}
 .stat{border-color:#d6e0e9;background:#fff;border-radius:12px;padding:12px}.stat strong{font-variant-numeric:tabular-nums;color:#245b79}.badge{background:#e7f0f4;color:#315e73;letter-spacing:.035em;padding:6px 11px}.mode-guide{background:#f0f5f8;border-left:3px solid #7da7ba;border-radius:0 10px 10px 0;padding:15px 18px}
 .canvas-wrap{background:#fff;border:1px solid #b9ccd9;border-radius:16px;box-shadow:inset 0 1px 0 #fff,0 7px 20px #214a6510}.workspace,#skeletalWorkspace,.organic-diagram svg{background-color:#fcfdff;background-image:radial-gradient(circle,#b8cbd94d .7px,transparent .9px);background-size:24px 24px}.canvas-note{border-top:1px solid #dae5ec;background:#f0f5f8;padding:12px 16px;color:#526b7e}.toolrow{background:#f0f5f8;padding:12px;border:1px solid #d9e4ec;border-radius:13px;gap:8px}.toolrow button{background:#fff;box-shadow:0 2px 3px #16334b0c;border-color:#71899c}.toolrow button.active{background:#dceef0;border-color:#327780}.new,.primary,.resonance-save{background:linear-gradient(180deg,#326b90,#255778);border-color:#204b69;box-shadow:0 3px 0 #183d5830}.new:hover,.primary:hover,.resonance-save:hover{background:#224e6e}.cleanup-button{background:#fff7e6!important;border-color:#ad8b48!important}
@@ -420,7 +420,7 @@ function parseCondensedOnce(raw,v){
  if(text.length>250)throw Error('Keep the formula under 250 characters.');
  // Common carbonyl abbreviations; C(=O) is also accepted explicitly.
  if(v&2)text=text.replace(/CO2H/g,'C(=O)OH').replace(/CO2(?=[A-Z(]|$)/g,'C(=O)O').replace(/CHOH(?=[A-Z(])/g,'CH(OH)');
- text=text.replace(/^HCHO$/,'CH2(=O)').replace(/COOH/g,'C(=O)OH').replace(/COO(?=[A-Z(])/g,'C(=O)O').replace(/CHO(?=$|\))/g,'CH(=O)').replace(/CO(?=[A-Z(]|$)(?!H)/g,v&1?'CO':'C(=O)').replace(/C6H5/g,'Ph').replace(/^HO/,'OH').replace(/^HC/,'CH').replace(/^H([1-4]?)N/,'NH$1');
+ text=text.replace(/^HCHO$/,'CH2(=O)').replace(/COOH/g,'C(=O)OH').replace(/COO(?=[A-Z(])/g,'C(=O)O').replace(/CHO(?=$|\))/g,'CH(=O)').replace(/CO(?=[A-Z(]|$)(?!H)/g,v&1?'CO':'C(=O)').replace(/C6H5/g,'Ph').replace(/CN(?=$|\))/g,'C~N').replace(/^H2C/,'CH2').replace(/^HS(?=C)/,'SH').replace(/^HO/,'OH').replace(/^HC/,'CH').replace(/^H([1-4]?)N/,'NH$1');
  let i=0,g={atoms:[],bonds:[]};
  const atom=(s,h=0)=>{if(g.atoms.length>=50)throw Error('This practice uses small molecules (at most 50 nonhydrogen atoms).');let a={id:g.atoms.length,s,lp:0,u:0,h};g.atoms.push(a);return a.id;};
  const bond=(a,b,order=1)=>g.bonds.push({a,b,order});
@@ -535,10 +535,10 @@ org('Dichloromethane','ClCH2Cl','haloalkane',P(2));
 org('Trichloromethane (chloroform)','ClCH(Cl)Cl','haloalkane',P(2));
 org('Tetrachloromethane (carbon tetrachloride)','ClC(Cl)(Cl)Cl','haloalkane',{...S(2),polar:false,reason:'Each C–Cl bond is polar, but the four identical bond dipoles point to the corners of a tetrahedron and cancel, so the molecule is nonpolar.'});
 org('1-Bromo-3-fluoropropane','FCH2CH2CH2Br','haloalkane',P(2));
-org('Bromoethane','CH3CH2Br','haloalkane',P(3));
-org('1-Bromopentane','BrCH2CH2CH2CH2CH3','haloalkane',P(3));
-org('2-Bromopentane','CH3CH(Br)CH2CH2CH3','haloalkane',{...P(3),branch:'sec'});
-org('3-Bromopentane','CH3CH2CH(Br)CH2CH3','haloalkane',{...P(3),branch:'sec'});
+org('Bromoethane','CH3CH2Br','haloalkane',{...P(3),noPolarityPractice:true});
+org('1-Bromopentane','BrCH2CH2CH2CH2CH3','haloalkane',{...P(3),noPolarityPractice:true});
+org('2-Bromopentane','CH3CH(Br)CH2CH2CH3','haloalkane',{...P(3),branch:'sec',noPolarityPractice:true});
+org('3-Bromopentane','CH3CH2CH(Br)CH2CH3','haloalkane',{...P(3),branch:'sec',noPolarityPractice:true});
 org('1,2-Dibromoethane','BrCH2CH2Br','haloalkane',S(3));
 org('1,4-Dichlorobutane','ClCH2CH2CH2CH2Cl','haloalkane',S(3));
 }
@@ -710,6 +710,7 @@ function diagnoseAtoms(g){const ts=[q.g,...q.alternatives||[]];let t=null,m=null
  const lone=pairs.find(([ta,ua])=>ua.u&&!ta.u);if(lone)return lwName(lone[1])+' has an unpaired electron. This molecule has an even number of electrons, so pair it up: every electron should be in a lone pair or a bond.';
  const short=pairs.filter(([ta,ua])=>around(g,ua)<around(t,ta)).sort((p1,p2)=>neighbors(g,p2[1].id).length-neighbors(g,p1[1].id).length);
  if(short.length){const [ta,ua]=short[0],have=around(g,ua),need=around(t,ta),nb=neighbors(g,ua.id).map(b=>by(b.a===ua.id?b.b:b.a)).filter(Boolean),giver=nb.find(n=>n.lp>0&&n.s!=='H');
+  if(need>8&&have>=8)return lwName(ua)+' has '+have+' electrons around it. This drawing is between the two accepted structures: use all single bonds (an octet), or add one more double bond (the lowest formal charges).';
   return lwName(ua)+' is not happy: it has only '+have+' electrons around it and needs '+need+'.'+(giver&&neighbors(g,ua.id).length>1?' Move a lone pair from a neighbor (like '+lwName(giver)+') into the middle to make a double bond to '+ua.s+'. Do not add new electrons: your total is already right.':neighbors(g,ua.id).length===1&&giver?' Move a lone pair from '+lwName(giver)+' into the bond between them to make a multiple bond.':' Count again: each bond counts 2 electrons for both atoms, and each lone pair counts 2.')}
  const over=pairs.find(([ta,ua])=>around(g,ua)>around(t,ta));if(over){const [ta,ua]=over;return lwName(ua)+' has '+around(g,ua)+' electrons around it, but in this molecule it has '+around(t,ta)+'. '+(around(t,ta)<=8?'Atoms in period 2 stop at 8.':'')+' Turn an extra bond back into a lone pair, or move a lone pair to an atom that needs one.'}
  /* every atom has the right count, yet the bonds differ: the multiple bond is on the wrong atom */
@@ -885,7 +886,7 @@ const TREND_SETS={'3A':['H','C','N','O','F','Na','Mg','Al','P','S','Cl','K','Br'
 const CLASS_NON=[['C','C'],['C','H'],['H','H'],['F','F'],['Cl','Cl'],['Br','Br'],['N','N'],['O','O'],['I','I'],['C','S'],['P','H']];
 const CLASS_POL=[['O','H'],['N','H'],['C','O'],['C','N'],['C','F'],['C','Cl'],['H','F'],['H','Cl'],['N','O'],['S','O'],['P','O'],['Si','O'],['Si','F'],['Si','Cl']];
 const CLASS_ALLOWED={'3B':['C','H','N','O','F','Cl','S'],'3A':['C','H','N','O','F','Cl','Br','I','S','P'],'1A':null};
-const trendPairCache={};
+const trendPairCache={},TREND_METALS=new Set(['Li','Na','K','Be','Mg','Ca','Al']),noMetal=p=>!p.some(z=>TREND_METALS.has(z));/* δ− end and "more polar" bond questions use nonmetal pairs only: Mg–Na is not a polar bond, and Na–O is ionic */
 function trendPairs(){if(!trendPairCache[course]){const L=TREND_SETS[course],o=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(trendPair(L[i],L[j]))o.push([L[i],L[j]]);trendPairCache[course]=o;}return trendPairCache[course];}
 function trendQ(o){return Object.assign({formula:'',g:{atoms:[],bonds:[]},charge:0,organic:false,tags:['polarity'],polar:null,centers:[],level:'1A',trend:true},o);}
 const TREND_HINT='Find each atom on the table. Electronegativity rises going up a group and left to right across a period, so the atom closer to fluorine (upper right) pulls bonding electrons harder.';
@@ -902,14 +903,14 @@ function genEnd(){const L=TREND_SETS[course];
    options:[['left','The left '+a],['right','The right '+a],['none','Neither: shared equally']],answer:'none',
    why:'Both atoms are '+a+', so they pull equally and the bond is nonpolar. Neither end is δ−.',
    numbers:enText(a)+' and '+enText(a)+' (ΔEN 0.0).',hint1:'Look at the two atoms in the bond. What happens when both atoms are the same element?',hint2:'Identical atoms have identical electronegativity.'});}
- const [a,b]=shuffle(pickOne(trendPairs()).slice()),t=trendPair(a,b);
+ const [a,b]=shuffle(pickOne(trendPairs().filter(noMetal)).slice()),t=trendPair(a,b);
  return trendQ({id:'trend:end:'+a+'-'+b,kind:'end',name:'Find the δ− end of the bond',marks:[a,b],
   prompt:'In the <b>'+a+'–'+b+'</b> bond, which atom gets the partial negative charge (δ−)?',
   options:[[a,a],[b,b],['none','Neither: shared equally']],answer:t.win,
   why:trendWhy(a,b,t.win)+' Bonding electrons are pulled toward it, so it is δ−.',
   numbers:enText(a)+' and '+enText(b)+' (ΔEN '+t.d.toFixed(1)+').',hint1:TREND_HINT,hint2:where(a)+'; '+where(b)+'.'});}
-function genPolarer(){if(Math.random()<.35)return genPolarX();const L=TREND_SETS[course],zs=L.filter(z=>['C','H','Si','P','S','Al','N','Mg','Na'].includes(z));
- for(let k=0;k<80;k++){const Z=pickOne(zs),c=L.filter(x=>x!==Z&&ELEMENTS[x].en>ELEMENTS[Z].en);if(c.length<2)continue;
+function genPolarer(){if(Math.random()<.35)return genPolarX();const L=TREND_SETS[course],zs=L.filter(z=>['C','H','Si','P','S','N'].includes(z));
+ for(let k=0;k<80;k++){const Z=pickOne(zs),c=L.filter(x=>x!==Z&&!TREND_METALS.has(x)&&ELEMENTS[x].en>ELEMENTS[Z].en);if(c.length<2)continue;
   const X=pickOne(c),rest=c.filter(y=>y!==X),Y=pickOne(rest),t=trendPair(X,Y);if(!t)continue;
   const W=t.win,Lo=W===X?Y:X,shown=shuffle([X,Y]);
   return trendQ({id:'trend:polar:'+Z+':'+[X,Y].sort().join('-'),kind:'polar',name:'Compare bond polarity',marks:[Z,X,Y],
@@ -929,7 +930,7 @@ function genMost(){const sets=MOST_SETS.concat(course==='1A'?MOST_1A:[]);
    options:shuffle(els.map(e=>[e,e])),answer:W,why:W===R?'':trendWhy(W,R,W)+' It is the closest of these atoms to fluorine, so it pulls electrons hardest.',
    numbers:els.map(enText).join(', ')+'.',hint1:TREND_HINT+' Check every element in the formula, including H.',hint2:els.map(where).join('; ')+'.'});}
  return genWhich();}
-function genPolarX(){const al=CLASS_ALLOWED[course],ok=p=>(!al||p.every(s=>al.includes(s))),P=pickOne(CLASS_POL.filter(p=>ok(p)&&trendPair(p[0],p[1]))),N=pickOne(CLASS_NON.filter(ok));
+function genPolarX(){const al=CLASS_ALLOWED[course],ok=p=>(!al||p.every(s=>al.includes(s))),P=pickOne(CLASS_POL.filter(p=>ok(p)&&trendPair(p[0],p[1])&&Math.abs(ELEMENTS[p[0]].en-ELEMENTS[p[1]].en)>=.9-1e-9)),N=pickOne(CLASS_NON.filter(ok));
  const shown=shuffle([P,N]),lab=p=>p[0]+'–'+p[1],t=trendPair(P[0],P[1]);
  return trendQ({id:'trend:polarx:'+lab(P)+':'+lab(N),kind:'polar',name:'Compare bond polarity',marks:[...new Set([...P,...N])],
   prompt:'Which bond is <b>more polar</b>: '+lab(shown[0])+' or '+lab(shown[1])+'?',options:shown.map(p=>[lab(p),lab(p)]),answer:lab(P),
@@ -1262,7 +1263,8 @@ function renderStudyProgress(){const p=courseProgress(),level=Math.floor(p.xp/10
 
 try{$('studyProgressDetails').open=localStorage.getItem('lewis-journey-open')==='true';}catch{}
 $('studyProgressDetails').addEventListener('toggle',()=>{try{localStorage.setItem('lewis-journey-open',String($('studyProgressDetails').open));}catch{}});
-const requestedCourse=new URLSearchParams(location.search).get('course');if(['1A','3B'].includes(requestedCourse?.toUpperCase())){course=requestedCourse.toUpperCase();document.querySelectorAll('[data-course]').forEach(b=>b.classList.toggle('active',b.dataset.course===course));}
+const requestedCourse=new URLSearchParams(location.search).get('course');if(['1A','3B'].includes(requestedCourse?.toUpperCase())){course=requestedCourse.toUpperCase();}
+document.querySelectorAll('[data-course]').forEach(b=>{b.classList.toggle('active',b.dataset.course===course);b.setAttribute('aria-pressed',String(b.dataset.course===course));});
 /* deep link: ?mode=geometry|polarity|… opens that skill, as if its button was tapped (CHEM 1A-only skills stay locked in 3A) */
 const requestedMode=(new URLSearchParams(location.search).get('mode')||'').toLowerCase(),deepMode=activeModes().some(m=>m[0]===requestedMode)&&!(course==='3A'&&['large'].includes(requestedMode));if(deepMode)mode=requestedMode;
 /* ---- Lab embed (CHEM 3B virtual labs): ?embed=1&mol=<id> ----
@@ -1355,7 +1357,7 @@ const LAB6A_QS=[
   hint:'Start with 26 valence electrons. Fill octets, then make double bonds if the central atom is short.',sol:'26 e⁻ → N has 3 bonded atoms and <b>1</b> lone pair → <b>trigonal pyramidal</b>.'},
  {id:'angle-of2',tag:'Bond angle',prompt:'What bond angle does VSEPR predict around the central atom in a model of <b>OF<sub>2</sub></b>?',answer:'< 109.5°',
   opts:[['180°','180° is linear (2 groups, no lone pairs). O in OF₂ has 2 bonds + 2 lone pairs.'],['120°','120° is trigonal planar (3 groups). O in OF₂ has 4 electron groups.'],['109.5°','109.5° is a perfect tetrahedron with no lone pairs. OF₂’s 2 lone pairs squeeze the angle smaller.'],['90°','90° is the square angle of 6 electron groups (octahedral). O in OF₂ has 4 electron groups, so start from 109.5°.'],['< 109.5°']],
-  hint:'Linear 180°, trigonal planar 120°, tetrahedral 109.5°. Lone pairs squeeze the angle smaller: bent and trigonal pyramidal (4 electron groups) are < 109.5°.',sol:'Bent (2 bonded atoms + 2 lone pairs, 4 electron groups) → <b>< 109.5°</b>. (The measured angle is about 104.5°.)'},
+  hint:'Linear 180°, trigonal planar 120°, tetrahedral 109.5°. Lone pairs squeeze the angle smaller: bent and trigonal pyramidal (4 electron groups) are < 109.5°.',sol:'Bent (2 bonded atoms + 2 lone pairs, 4 electron groups) → <b>< 109.5°</b>. (The measured angle is about 103°.)'},
  {id:'kitcolor-n',tag:'Model kit colors',prompt:'In the molecular model kit, what color ball stands for <b>nitrogen (N)</b>?',answer:'Blue',
   opts:[['White','White balls are hydrogen (H).'],['Black','Black balls are carbon (C).'],['Red','Red balls are oxygen (O).'],['Green','Green balls are chlorine (Cl).'],['Blue'],['Orange','Orange balls are bromine (Br).'],['Purple','Purple balls are iodine (I).']],
   hint:'Kit color key: white H, black C, red O, blue N, green Cl, orange Br, purple I.',sol:'Nitrogen (N) is <b>blue</b>.'},
